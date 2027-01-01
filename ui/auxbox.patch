@@ -146,6 +146,45 @@ index 8fd665f..be8ca80 100644
      </div>
    );
  }
+diff --git a/src/modules/chat/ChatInterface.tsx b/src/modules/chat/ChatInterface.tsx
+index 4901f79..9999556 100644
+--- a/src/modules/chat/ChatInterface.tsx
++++ b/src/modules/chat/ChatInterface.tsx
+@@ -33,6 +33,7 @@ import {
+   useSessionProtectionActions,
+ } from '@/shared/context/SessionProtectionContext';
+ import ChatMessagesPane from '@/modules/chat/transcript/ChatMessagesPane';
++import { BackgroundTasksStrip } from '@/modules/chat/transcript/BackgroundTasksStrip';
+ import ChatComposer from '@/modules/chat/composer/ChatComposer';
+ import CommandResultModal from '@/modules/chat/modals/CommandResultModal';
+ 
+@@ -656,9 +657,6 @@ function ChatInterface({
+               visibleMessageCount={visibleMessageCount}
+               visibleMessages={visibleMessages}
+               loadEarlierMessages={loadEarlierMessages}
+-              revealMessage={revealMessage}
+-              backgroundTasks={sessionActivity?.tasks}
+-              sendMessage={sendMessage}
+               loadAllMessages={loadAllMessages}
+               allMessagesLoaded={allMessagesLoaded}
+               isLoadingAllMessages={isLoadingAllMessages}
+@@ -704,6 +702,16 @@ function ChatInterface({
+           handlePermissionDecision={handlePermissionDecision}
+           handleGrantToolPermission={handleGrantToolPermission}
+           activity={sessionActivity}
++          backgroundTasks={
++            <BackgroundTasksStrip
++              messages={chatMessages}
++              tasks={sessionActivity?.tasks}
++              sessionId={selectedSession?.id || currentSessionId}
++              sendMessage={sendMessage}
++              onReveal={revealMessage}
++              onLoadAll={loadAllMessages}
++            />
++          }
+           isLoading={isProcessing}
+           onAbortSession={handleAbortSession}
+           canAbortSession={canAbortSession}
 diff --git a/src/modules/chat/composer/ActivityIndicator.tsx b/src/modules/chat/composer/ActivityIndicator.tsx
 index 222edf5..8af43bd 100644
 --- a/src/modules/chat/composer/ActivityIndicator.tsx
@@ -165,10 +204,27 @@ index 222edf5..8af43bd 100644
            {detail && (
              <span className="min-w-0 truncate text-muted-foreground" title={detail}>{detail}</span>
 diff --git a/src/modules/chat/composer/ChatComposer.tsx b/src/modules/chat/composer/ChatComposer.tsx
-index 7cc8588..33ffd5f 100644
+index 7cc8588..0c2924a 100644
 --- a/src/modules/chat/composer/ChatComposer.tsx
 +++ b/src/modules/chat/composer/ChatComposer.tsx
-@@ -302,7 +302,7 @@ export default function ChatComposer({
+@@ -59,6 +59,8 @@ type ChatComposerProps = {
+   ) => void;
+   handleGrantToolPermission: (suggestion: { entry: string; toolName: string }) => { success: boolean };
+   activity: SessionActivity | null;
++  /** The tab with the running background tasks, drawn beside the activity tab. */
++  backgroundTasks?: React.ReactNode;
+   isLoading: boolean;
+   onAbortSession: () => void;
+   /** Whether the viewed session can currently be interrupted; threaded to the send menu's Stop row, which otherwise looks actionable while `onAbortSession` already no-ops. Defaults to true so existing callers and tests, which never had a non-interruptible turn, keep working. */
+@@ -150,6 +152,7 @@ export default function ChatComposer({
+   handlePermissionDecision,
+   handleGrantToolPermission,
+   activity,
++  backgroundTasks,
+   isLoading,
+   onAbortSession,
+   canAbortSession = true,
+@@ -302,14 +305,15 @@ export default function ChatComposer({
      isLoading && !hasAnyInput && !isRecording && !isTranscribing ? t('input.stop') : t('input.send');
  
    return (
@@ -177,6 +233,42 @@ index 7cc8588..33ffd5f 100644
        {!hasPendingPermissions && (
          // The outer box is inset by the shell's horizontal padding so it matches the
          // shell's content box. The input below takes its percentage width from that
+         // content box, so the tabs line up with the input's edges at every pane width.
+         <div className="pointer-events-none absolute inset-x-2 bottom-full z-10 translate-y-px bg-transparent sm:inset-x-4">
+-          <div className="chat-content-width mx-auto">
++          <div className="ax-status chat-content-width mx-auto">
+             <ActivityIndicator activity={activity} onAbort={onAbortSession} isInputFocused={isInputFocused} />
++            {backgroundTasks}
+           </div>
+         </div>
+       )}
+diff --git a/src/modules/chat/hooks/useChatMessages.ts b/src/modules/chat/hooks/useChatMessages.ts
+index 3b43bfd..8feb950 100644
+--- a/src/modules/chat/hooks/useChatMessages.ts
++++ b/src/modules/chat/hooks/useChatMessages.ts
+@@ -232,9 +232,10 @@ function foldTaskStatus(
+   }
+ 
+   const previous = liveTasksByToolUseId.get(toolUseId);
+-  const settled = msg.status === 'completed' || msg.status === 'failed' || msg.status === 'stopped'
+-    ? msg.status
+-    : null;
++  // A start or progress event that arrives after the end of the same task (a
++  // replay on reconnect, say) must not bring it back to life.
++  const ended = [msg.status, !msg.taskId || msg.taskId === previous?.taskId ? previous?.status : undefined]
++    .find((status) => status === 'completed' || status === 'failed' || status === 'stopped');
+   // A workflow's first progress events report on no agents yet; an empty list
+   // must not wipe the last one that named them.
+   const agents = msg.agents?.length ? msg.agents : previous?.agents;
+@@ -242,7 +243,7 @@ function foldTaskStatus(
+     // A settled status is final. Short of one, `started` and `progress` mean
+     // the task is running, while an `updated` patch that does not change the
+     // status (an end time, say) leaves it where it was.
+-    status: settled ?? (msg.event === 'started' || msg.event === 'progress' ? 'running' : previous?.status ?? 'running'),
++    status: (ended as LiveTaskStatus['status'] | undefined) ?? (msg.event === 'started' || msg.event === 'progress' ? 'running' : previous?.status ?? 'running'),
+     taskId: msg.taskId ?? previous?.taskId,
+     taskType: msg.taskType ?? previous?.taskType,
+     workflowName: msg.workflowName ?? previous?.workflowName,
 diff --git a/src/modules/chat/tests/activityIndicatorBackground.test.tsx b/src/modules/chat/tests/activityIndicatorBackground.test.tsx
 index b27d09e..c34b684 100644
 --- a/src/modules/chat/tests/activityIndicatorBackground.test.tsx
@@ -208,6 +300,301 @@ index b27d09e..c34b684 100644
 +  assert.ok(container.querySelector('.ax-meter[data-on="true"]'));
 +  assert.equal(container.querySelector('.ax-meter[data-on="slow"]'), null);
  });
+diff --git a/src/modules/chat/tests/backgroundTasksStrip.test.tsx b/src/modules/chat/tests/backgroundTasksStrip.test.tsx
+index f30a9b4..fc31e5e 100644
+--- a/src/modules/chat/tests/backgroundTasksStrip.test.tsx
++++ b/src/modules/chat/tests/backgroundTasksStrip.test.tsx
+@@ -106,6 +106,30 @@ describe('the background tasks strip', () => {
+     expect(screen.getAllByRole('button')[0].textContent).toBe('MonitorWatch camera events');
+   });
+ 
++  it('keeps the list in a closed drawer behind a tab with the count, and closes it outside or with Escape', () => {
++    const { container } = render(
++      <BackgroundTasksStrip
++        sessionId="session-1"
++        sendMessage={() => {}}
++        onReveal={() => {}}
++        onLoadAll={() => {}}
++        messages={[toolRow({ toolName: 'Bash', toolId: 'toolu_bash_1', taskStatus: { status: 'running', taskId: 'b1', description: 'npm test' } })]}
++      />,
++    );
++    const drawer = container.querySelector('details') as HTMLDetailsElement;
++    expect(drawer.open).toBe(false);
++    expect(drawer.querySelector('summary')?.textContent).toBe('1');
++
++    drawer.open = true;
++    fireEvent.pointerDown(document.body);
++    expect(drawer.open).toBe(false);
++
++    drawer.open = true;
++    // fireEvent returns false when the default was prevented, which keeps Escape from stopping the agent.
++    expect(fireEvent.keyDown(drawer, { key: 'Escape' })).toBe(false);
++    expect(drawer.open).toBe(false);
++  });
++
+   it('renders nothing when no task is running', () => {
+     const { container } = render(
+       <BackgroundTasksStrip
+diff --git a/src/modules/chat/tests/transcriptStreamingRerenders.test.tsx b/src/modules/chat/tests/transcriptStreamingRerenders.test.tsx
+index 4fba0af..2df443a 100644
+--- a/src/modules/chat/tests/transcriptStreamingRerenders.test.tsx
++++ b/src/modules/chat/tests/transcriptStreamingRerenders.test.tsx
+@@ -95,8 +95,6 @@ function paneProps(chatMessages: ChatMessage[]) {
+     visibleMessageCount: 1000,
+     visibleMessages: chatMessages,
+     loadEarlierMessages: noop,
+-    revealMessage: noop,
+-    sendMessage: noop,
+     loadAllMessages: noop,
+     allMessagesLoaded: true,
+     isLoadingAllMessages: false,
+diff --git a/src/modules/chat/tests/useChatMessages.test.ts b/src/modules/chat/tests/useChatMessages.test.ts
+index af78769..fd9193f 100644
+--- a/src/modules/chat/tests/useChatMessages.test.ts
++++ b/src/modules/chat/tests/useChatMessages.test.ts
+@@ -244,6 +244,11 @@ test('folds the live task events of a background launch onto the tool row that l
+   assert.equal(afterFinish[0]?.taskStatus?.status, 'completed');
+   assert.equal(afterFinish[0]?.taskStatus?.summary, 'Dynamic workflow "audit" completed');
+ 
++  const replayed = normalizedToChatMessages([
++    workflowCall, started, progress, finished, { ...started, id: 'started-replayed' }, { ...progress, id: 'progress-replayed' },
++  ]);
++  assert.equal(replayed[0]?.taskStatus?.status, 'completed', 'a replayed start does not reopen a finished task');
++
+   // Unchanged events leave the row's identity alone, like any other source.
+   assert.strictEqual(normalizedToChatMessages([workflowCall, started, progress, finished])[0], afterFinish[0]);
+ });
+diff --git a/src/modules/chat/transcript/BackgroundTasksStrip.tsx b/src/modules/chat/transcript/BackgroundTasksStrip.tsx
+index 2bc2500..7b90ed8 100644
+--- a/src/modules/chat/transcript/BackgroundTasksStrip.tsx
++++ b/src/modules/chat/transcript/BackgroundTasksStrip.tsx
+@@ -1,7 +1,7 @@
+-import { memo, useEffect, useState } from 'react';
++import { memo, useEffect, useRef, useState } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import type { TFunction } from 'i18next';
+-import { X } from 'lucide-react';
++import { ChevronUp, X } from 'lucide-react';
+ 
+ import type { BackgroundTaskSummary, ChatMessage } from '@/shared/types';
+ import {
+@@ -106,15 +106,24 @@ function describeTask(message: ChatMessage, t: TFunction) {
+ }
+ 
+ /**
+- * Rendered by chat's ChatMessagesPane above the transcript: one chip per
+- * background task — workflow, agent or command — that is still running, each
+- * scrolling to its card when clicked and stoppable from its ✕, and with
+- * several of them one "Stop all". Renders nothing while nothing runs, which
+- * is most of the time.
++ * Rendered by ChatInterface beside the activity tab above the composer: a tab
++ * with the number of background tasks that still run. It opens a drawer with
++ * one row per task — workflow, agent or command — each scrolling to its card
++ * when clicked and stoppable from its ✕, and with several of them one "Stop
++ * all". Closed by default, so it never covers the transcript on its own.
+  */
+ export const BackgroundTasksStrip = memo(({ messages, tasks, sessionId, sendMessage, onReveal, onLoadAll }: BackgroundTasksStripProps) => {
+   const { t } = useTranslation();
+   const running = listRunningBackgroundLaunches(messages);
++  const drawerRef = useRef<HTMLDetailsElement>(null);
++  const close = () => { if (drawerRef.current) drawerRef.current.open = false; };
++  useEffect(() => {
++    const closeOutside = (event: PointerEvent) => {
++      if (drawerRef.current?.open && !drawerRef.current.contains(event.target as Node)) drawerRef.current.open = false;
++    };
++    document.addEventListener('pointerdown', closeOutside);
++    return () => document.removeEventListener('pointerdown', closeOutside);
++  }, []);
+   // A loaded row that has a word on its task — settled or not — is the word;
+   // a task whose row is not loaded, or is loaded without one (a backgrounded
+   // command's launch row from history says nothing until the poll does), is
+@@ -183,24 +192,36 @@ export const BackgroundTasksStrip = memo(({ messages, tasks, sessionId, sendMess
+   };
+ 
+   return (
+-    <div
+-      role="status"
+-      aria-label={t('workflow.backgroundTasks', 'Background tasks')}
+-      className="flex max-w-full flex-wrap items-center gap-1.5 rounded-md border border-border/60 bg-background/95 px-2 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur"
++    <details
++      ref={drawerRef}
++      className="ax-tasks"
++      onKeyDown={(event) => {
++        // preventDefault also keeps this Escape from stopping the agent.
++        if (event.key === 'Escape' && drawerRef.current?.open) {
++          event.preventDefault();
++          close();
++        }
++      }}
+     >
++      <summary className="chat-activity-tab" aria-label={`${t('workflow.backgroundTasks', 'Background tasks')}: ${running.length + fromMap.length}`}>
++        <span className="ax-lamp" aria-hidden="true" />
++        <span className="tabular">{running.length + fromMap.length}</span>
++        <ChevronUp aria-hidden="true" />
++      </summary>
++      <div className="ax-tasks-drawer" role="group" aria-label={t('workflow.backgroundTasks', 'Background tasks')}>
+       {running.map((message) => {
+         const { kind, name, progress } = describeTask(message, t);
+         const taskId = readBackgroundTaskId(message);
+         const title = [kind, name, progress].filter(Boolean).join(' · ');
+         return (
+-          <span key={message.toolId} className="flex min-w-0 max-w-full items-center">
++          <span key={message.toolId} className="ax-task">
+             <button
+               type="button"
+-              onClick={() => onReveal(message)}
++              onClick={() => { close(); onReveal(message); }}
+               title={title}
+-              className="flex min-w-0 max-w-xs items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
++              className="ax-task-name"
+             >
+-              <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-purple-500 dark:bg-purple-400" />
++              <span className="ax-lamp flex-shrink-0" />
+               <span className="flex-shrink-0 font-medium text-foreground">{kind}</span>
+               {name && <span className="min-w-0 truncate">{name}</span>}
+               {progress && <span className="min-w-0 truncate text-muted-foreground/70">· {progress}</span>}
+@@ -211,9 +232,9 @@ export const BackgroundTasksStrip = memo(({ messages, tasks, sessionId, sendMess
+                 onClick={() => sendMessage({ type: 'chat.stop-task', sessionId, taskId })}
+                 aria-label={t('workflow.stopTask', 'Stop')}
+                 title={t('workflow.stopTask', 'Stop')}
+-                className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground/60 hover:bg-muted hover:text-destructive"
++                className="ax-icon-button"
+               >
+-                <X className="h-3 w-3" />
++                <X />
+               </button>
+             )}
+           </span>
+@@ -228,28 +249,28 @@ export const BackgroundTasksStrip = memo(({ messages, tasks, sessionId, sendMess
+         const name = task.workflowName ?? task.description;
+         const label = (
+           <>
+-            <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-purple-500 dark:bg-purple-400" />
++            <span className="ax-lamp flex-shrink-0" />
+             <span className="flex-shrink-0 font-medium text-foreground">{kind}</span>
+             {name && <span className="min-w-0 truncate">{name}</span>}
+           </>
+         );
+         return (
+-          <span key={task.taskId} className="flex min-w-0 max-w-full items-center">
++          <span key={task.taskId} className="ax-task">
+             {task.nested ? (
+               // Launched by one of the session's agents: its row is in that
+               // agent's transcript, so no page of this one will ever hold it.
+               <span
+                 title={`${[kind, name].filter(Boolean).join(' · ')} · ${t('workflow.taskOfAgent', 'Launched by one of this session\'s agents')}`}
+-                className="flex min-w-0 max-w-xs items-center gap-1.5 rounded px-1.5 py-0.5"
++                className="ax-task-name"
+               >
+                 {label}
+               </span>
+             ) : (
+               <button
+                 type="button"
+-                onClick={onLoadAll}
++                onClick={() => { close(); onLoadAll(); }}
+                 title={`${[kind, name].filter(Boolean).join(' · ')} · ${t('workflow.taskRowNotLoaded', 'Launched earlier in this conversation; click to load it')}`}
+-                className="flex min-w-0 max-w-xs items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
++                className="ax-task-name"
+               >
+                 {label}
+               </button>
+@@ -260,9 +281,9 @@ export const BackgroundTasksStrip = memo(({ messages, tasks, sessionId, sendMess
+                 onClick={() => sendMessage({ type: 'chat.stop-task', sessionId, taskId: task.taskId })}
+                 aria-label={t('workflow.stopTask', 'Stop')}
+                 title={t('workflow.stopTask', 'Stop')}
+-                className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground/60 hover:bg-muted hover:text-destructive"
++                className="ax-icon-button"
+               >
+-                <X className="h-3 w-3" />
++                <X />
+               </button>
+             )}
+           </span>
+@@ -276,16 +297,17 @@ export const BackgroundTasksStrip = memo(({ messages, tasks, sessionId, sendMess
+           onClick={stopAll}
+           onBlur={() => setArmedFor(null)}
+           disabled={stopSentFor === stoppableKey}
+-          className={`ml-auto flex-shrink-0 rounded px-1.5 py-0.5 font-medium disabled:cursor-not-allowed disabled:opacity-50 ${isArmed
++          className={`ax-task-stop-all disabled:cursor-not-allowed disabled:opacity-50 ${isArmed
+             ? 'bg-destructive text-destructive-foreground'
+-            : 'text-muted-foreground hover:bg-muted hover:text-destructive'}`}
++            : ''}`}
+         >
+           {isArmed
+             ? t('workflow.stopAllTasksConfirm', { count: stoppableTaskIds.length, defaultValue: 'Stop all {{count}}?' })
+             : t('workflow.stopAllTasks', 'Stop all')}
+         </button>
+       )}
+-    </div>
++      </div>
++    </details>
+   );
+ });
+ BackgroundTasksStrip.displayName = 'BackgroundTasksStrip';
+diff --git a/src/modules/chat/transcript/ChatMessagesPane.tsx b/src/modules/chat/transcript/ChatMessagesPane.tsx
+index 9a97629..b55b970 100644
+--- a/src/modules/chat/transcript/ChatMessagesPane.tsx
++++ b/src/modules/chat/transcript/ChatMessagesPane.tsx
+@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
+ import { memo, useCallback, useMemo } from 'react';
+ import type { Dispatch, RefObject, SetStateAction } from 'react';
+ 
+-import type { BackgroundTaskSummary,
++import type {
+   ChatMessage,
+   Project,
+   ProjectSession,
+@@ -19,7 +19,6 @@ import ProviderSelectionEmptyState from '@/modules/chat/transcript/ProviderSelec
+ import ToolGroupContainer from '@/modules/chat/transcript/ToolGroupContainer';
+ import LoadAllMessagesOverlay from '@/modules/chat/transcript/LoadAllMessagesOverlay';
+ import ChatExportMenu from '@/modules/chat/transcript/ChatExportMenu';
+-import { BackgroundTasksStrip } from '@/modules/chat/transcript/BackgroundTasksStrip';
+ import QuoteSelectionMenu from '@/modules/chat/transcript/QuoteSelectionMenu';
+ 
+ /**
+@@ -60,11 +59,6 @@ type ChatMessagesPaneProps = {
+   visibleMessageCount: number;
+   visibleMessages: ChatMessage[];
+   loadEarlierMessages: () => void;
+-  revealMessage: (message: ChatMessage) => void;
+-  /** The session's running background tasks from the activity map, for the strip to list ones whose rows are not loaded. */
+-  backgroundTasks?: BackgroundTaskSummary[];
+-  /** The chat websocket's send, which the background-tasks strip stops a task over. */
+-  sendMessage: (message: unknown) => void;
+   loadAllMessages: () => void;
+   allMessagesLoaded: boolean;
+   isLoadingAllMessages: boolean;
+@@ -135,9 +129,6 @@ function ChatMessagesPane({
+   visibleMessageCount,
+   visibleMessages,
+   loadEarlierMessages,
+-  revealMessage,
+-  backgroundTasks,
+-  sendMessage,
+   loadAllMessages,
+   allMessagesLoaded,
+   isLoadingAllMessages,
+@@ -206,18 +197,7 @@ function ChatMessagesPane({
+       }`}
+     >
+       {chatMessages.length > 0 && (
+-        <div className="pointer-events-none sticky right-4 top-3 z-10 mb-2 flex items-start justify-between gap-2 sm:px-4">
+-          {/* Running background work stays in view while the transcript scrolls under it. */}
+-          <div className="pointer-events-auto min-w-0 pl-4 sm:pl-0">
+-            <BackgroundTasksStrip
+-              messages={chatMessages}
+-              tasks={backgroundTasks}
+-              sessionId={selectedSession?.id || currentSessionId}
+-              sendMessage={sendMessage}
+-              onReveal={revealMessage}
+-              onLoadAll={loadAllMessages}
+-            />
+-          </div>
++        <div className="ax-export pointer-events-none sticky right-4 top-3 z-10 mb-2 flex items-start justify-end sm:px-4">
+           <div className="pointer-events-auto">
+             <ChatExportMenu
+               messages={chatMessages}
 diff --git a/src/modules/chat/transcript/MessageComponent.tsx b/src/modules/chat/transcript/MessageComponent.tsx
 index 0b01b96..8a3d99a 100644
 --- a/src/modules/chat/transcript/MessageComponent.tsx

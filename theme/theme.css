@@ -87,7 +87,7 @@
 @media (pointer: coarse) and (max-height: 560px) { .ax-shell:has(:is(textarea, input):focus) .ax-rail[data-dock] { display: none; } }
 
 /* Display: black glass with lit text, day and night. The tokens change inside it, so anything placed there stays readable. */
-.ax-lcd, .ax-session[aria-current], .ax-row-open, a[href^="/session/"].bg-primary\/5, .chat-activity-tab { --foreground: var(--lcd-lit); --muted-foreground: var(--lcd-dim); --background: var(--lcd); --accent: 222 8% 20%; background: hsl(var(--lcd)) !important; border-color: transparent; color: hsl(var(--lcd-lit)); }
+.ax-lcd, .ax-tasks-drawer, .ax-session[aria-current], .ax-row-open, a[href^="/session/"].bg-primary\/5, .chat-activity-tab { --foreground: var(--lcd-lit); --muted-foreground: var(--lcd-dim); --background: var(--lcd); --accent: 222 8% 20%; background: hsl(var(--lcd)) !important; border-color: transparent; color: hsl(var(--lcd-lit)); }
 .ax-lcd { display: flex; align-items: center; gap: 4px; flex: none; min-height: 56px; padding-inline: 14px 6px; padding-bottom: 4px; }
 .ax-lcd.pwa-header-safe { padding-top: 4px; }
 .ax-lcd > .ax-meter { margin-inline: 8px; }
@@ -195,6 +195,25 @@
 .ax-console [data-slot="prompt-input-footer"] { padding: 8px 0 0; border: 0; }
 .chat-activity-tab { height: 30px; border: 0; border-radius: 7px 7px 0 0; box-shadow: none; }
 
+/* Background tasks: a counter beside the status tab. Its drawer opens upward and only when asked. */
+.ax-status { position: relative; display: flex; align-items: flex-end; gap: 6px; }
+.ax-status > :first-child:not(.ax-tasks) { flex: 1; min-width: 0; }
+.ax-tasks { flex: none; margin-left: auto; pointer-events: auto; }
+.ax-tasks > summary { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+.ax-tasks > summary::-webkit-details-marker { display: none; }
+.ax-tasks > summary::after { content: ""; position: absolute; inset: -8px 0 -6px; }
+.ax-tasks > summary svg { width: 14px; height: 14px; transition: transform 160ms var(--ease-out); }
+.ax-tasks[open] > summary svg { transform: rotate(180deg); }
+.ax-tasks > summary:focus-visible { outline: 2px solid hsl(var(--lcd-lit)); outline-offset: -3px; }
+.ax-tasks .ax-lamp { background: hsl(var(--lcd-lit)); }
+.ax-tasks-drawer { position: absolute; right: 0; bottom: calc(100% + 6px); width: min(100%, 30rem); max-height: min(50vh, 22rem); padding: 4px; overflow-y: auto; border-radius: 9px; font-size: 13px; }
+.ax-task { display: flex; align-items: center; }
+.ax-task-name { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 6px; text-align: left; color: hsl(var(--lcd-dim)); }
+.ax-task-name > .text-foreground { color: hsl(var(--lcd-lit)); }
+@media (hover: hover) { button.ax-task-name:hover, .ax-task .ax-icon-button:hover { background: hsl(var(--accent)); } }
+.ax-task-stop-all:not(.bg-destructive) { color: hsl(var(--lcd-lit)); }
+.ax-task-stop-all { display: block; width: 100%; min-height: 44px; margin-top: 2px; border-radius: 6px; font-weight: 600; }
+
 /* Login: the sign and the form. On a phone the form lies under the thumb. */
 .ax-auth { position: fixed; inset: 0; display: flex; flex-direction: column; background: hsl(var(--cobalt)); --mark-a: #fff; --mark-b: hsl(var(--lamp)); }
 .ax-sign { display: flex; flex-direction: column; justify-content: flex-end; flex: 1; min-height: 120px; padding: 24px 20px; overflow: hidden; color: #fff; }
@@ -280,7 +299,7 @@ button > span.absolute.rounded-full:not(.animate-pulse, .h-1\.5, .h-2) { width: 
 
 @media (max-width: 639px) {
   /* The export button scrolls away with the top of the chat instead of covering text. */
-  .sticky.right-4.top-3.z-10:has(> :first-child:empty) { position: relative; }
+  .ax-export.sticky { position: relative; }
 }
 @media (pointer: coarse) {
   /* The visible button keeps its size, the area that reacts grows to 44px high. */
@@ -293,4 +312,4 @@ button:not(:disabled):active { transform: scale(0.97); }
 :is(button, a, [role="button"], [role="tab"]):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .tabular, time { font-variant-numeric: tabular-nums; }
 ::selection { background: hsl(var(--lamp)); color: hsl(var(--ink)); }
-@media (prefers-reduced-motion: reduce) { button:not(:disabled):active { transform: none; } .ax-meter::after, .ax-plug { animation: none !important; } .ax-list-screen { transform: none; } }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled):active { transform: none; } .ax-meter::after, .ax-plug { animation: none !important; } .ax-list-screen, .ax-tasks > summary svg { transform: none; transition: none; } }
