@@ -1,0 +1,23 @@
+#!/bin/bash
+# `auxbox` starts the interface and prints its addresses. The first run creates the single login, before the port opens.
+# `auxbox stop` turns it off, also after a reboot.
+API=http://127.0.0.1:3001/api/auth
+if [ "${1:-}" = stop ]; then sudo systemctl disable --now auxbox-https auxbox; echo "Auxbox is off."; exit; fi
+sudo systemctl start auxbox || exit 1
+for i in $(seq 60); do s=$(curl -s -m 3 $API/status) && break; sleep 1; done
+case $s in
+*'"needsSetup":true'*)
+    read -rp 'New username (3 characters or more): ' u
+    read -rsp 'New password (12 characters or more, hidden): ' p; echo
+    read -rsp 'Repeat the password: ' q; echo
+    [ "$p" = "$q" ] || { echo "The passwords differ. Run auxbox again."; exit 1; }
+    [ ${#p} -ge 12 ] || { echo "The password is shorter than 12 characters. Run auxbox again."; exit 1; }
+    printf '%s\0%s' "$u" "$p" | jq -Rs 'split("\u0000")|{username:.[0],password:.[1]}' |
+        curl -sf -m 20 -o /dev/null -H 'content-type: application/json' -d @- $API/register || { echo "The login was not created. Run auxbox again."; exit 1; }
+    unset p q; echo "Login created." ;;
+*'"needsSetup":false'*) ;;
+*) echo "Not ready. Look at: sudo journalctl -u auxbox -n 30"; exit 1 ;;
+esac
+sudo systemctl enable --now auxbox auxbox-https 2>/dev/null
+echo "Open one of these:"
+for ip in $(hostname -I); do case $ip in *:*|172.1[6-9].*|172.2?.*|172.3[01].*) ;; *) echo "  https://$ip:8443" ;; esac; done

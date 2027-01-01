@@ -1,0 +1,24 @@
+[Unit]
+Description=Auxbox web interface for AI coding agents (localhost only)
+RequiresMountsFor="@DIR@" "@WORK@"
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=@USER@
+WorkingDirectory=@WORK@
+Environment=HOST=127.0.0.1 SERVER_PORT=3001 NODE_ENV=production
+Environment="CLAUDE_CLI_PATH=@CLAUDE@"
+Environment="DATABASE_PATH=@DIR@/data/auth.db"
+Environment="WORKSPACES_ROOT=@WORK@"
+Environment="TMPDIR=@DIR@/tmp"
+Environment="PATH=@DIR@/node/bin:@HOME@/.local/bin:@HOME@/.opencode/bin:/usr/local/bin:/usr/bin:/bin"
+# API keys, one NAME=value per line. The file is optional.
+EnvironmentFile=-@DIR@/data/env
+ExecStartPre=-/usr/bin/timeout 25 "@DIR@/node/bin/node" "@DIR@/refresh-commands.mjs"
+ExecStart="@DIR@/node/bin/node" --max-old-space-size=256 "@DIR@/ui/node_modules/@cloudcli-ai/cloudcli/dist-server/server/modules/cli/cli.js" start
+UMask=0077
+OOMPolicy=continue
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=multi-user.target

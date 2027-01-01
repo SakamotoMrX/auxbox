@@ -1,0 +1,8 @@
+# Created by install.sh. data/ holds the login, tls/ holds the private key: never commit them.
+/node/
+/data/
+/tls/
+/tmp/
+/ui/node_modules/
+/theme/original/
+__pycache__/

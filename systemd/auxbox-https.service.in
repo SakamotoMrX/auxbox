@@ -1,0 +1,11 @@
+[Unit]
+Description=HTTPS on port 8443 for Auxbox
+RequiresMountsFor="@DIR@"
+BindsTo=auxbox.service
+After=auxbox.service
+[Service]
+User=@USER@
+ExecStart="@DIR@/node/bin/node" "@DIR@/tls.js"
+Restart=on-failure
+[Install]
+WantedBy=auxbox.service
