@@ -12,6 +12,7 @@
   --chassis: 214 10% 84%; --jack: 216 9% 66%; --tray: 222 8% 24%; --lcd: 225 16% 7%; --lcd-lit: 45 100% 62%; --lcd-dim: 215 9% 70%;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --radius: 0.375rem;
+  --chat-font-family: "Encode Sans", sans-serif;
 
   --background: 214 12% 92%; --foreground: 225 12% 10%;
   --card: 210 16% 97%; --card-foreground: 225 12% 10%;
@@ -181,6 +182,7 @@
 .ax-prompt-block :is(.prose, .prose *, .text-muted-foreground, button, span) { color: #fff; }
 .ax-prompt-block button:hover { background: rgb(255 255 255 / 0.16); }
 .ax-prompt-block code { background: rgb(0 0 0 / 0.22); }
+.ax-prompt-meta > .opacity-0 { order: 1; }
 .ax-prompt-meta { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; }
 
 /* Composer: part of the panel, not a floating card. The text goes into a well, the controls sit under it. */
@@ -215,10 +217,12 @@
   .ax-auth-form { display: flex; align-items: center; width: 30rem; max-height: none; padding: 48px; border-radius: 0; }
 }
 
-.ax-idle { display: flex; flex-direction: column; justify-content: flex-end; gap: 24px; height: 100%; padding: 40px 32px; }
-.ax-idle-mark { width: 7rem; height: auto; }
+.ax-idle { background: hsl(var(--cobalt)); color: #fff; --mark-a: #fff; --mark-b: hsl(var(--lamp)); display: flex; flex-direction: column; justify-content: flex-end; gap: 24px; height: 100%; padding: 40px 32px; }
+.ax-idle-mark { width: auto; height: min(46%, 22rem); align-self: flex-start; }
 .ax-idle h2 { font-size: 1.5rem; }
-.ax-idle p { max-width: 32rem; margin-top: 6px; color: hsl(var(--muted-foreground)); }
+.ax-idle p { max-width: 32rem; margin-top: 6px; color: #fff; }
+.ax-idle .ax-meter { --bar: rgb(255 255 255 / 0.3); }
+.ax-idle .ax-meter[data-on]::after { --bar: hsl(var(--lamp)); }
 
 /* Level meter: bars light up in steps while the page loads or an agent works. */
 @keyframes level { 0%, 100% { clip-path: inset(0 72% 0 0); } 20% { clip-path: inset(0 29% 0 0); } 45% { clip-path: inset(0 43% 0 0); } 70% { clip-path: inset(0 0 0 0); } }
@@ -252,6 +256,10 @@ a[href^="/session/"].bg-card:not(.bg-primary\/5, .bg-primary\/10, :hover) { back
 
 /* Faded grey text was below 4.5:1. */
 :is(p, span, div, kbd, a, button):is(.text-muted-foreground\/40, .text-muted-foreground\/50, .text-muted-foreground\/60, .text-muted-foreground\/70) { color: hsl(var(--muted-foreground)); }
+
+.text-gray-400, .dark .dark\:text-gray-500 { color: hsl(var(--muted-foreground)); }
+:root:not(.dark) .text-emerald-500 { color: hsl(160 84% 24%); }
+:root:not(.dark) .token { filter: brightness(0.68); }
 
 /* Error text on dark needs a lighter red than the error button. */
 .dark .text-destructive { color: hsl(352 90% 72%); }

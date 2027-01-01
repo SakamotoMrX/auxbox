@@ -618,18 +618,36 @@ index 6717fb0..d807d63 100644
      "selectModel": "Select Model",
      "providerInfo": {
 diff --git a/src/modules/i18n/locales/en/common.json b/src/modules/i18n/locales/en/common.json
-index 9927987..22bd1f1 100644
+index 9927987..47ace5a 100644
 --- a/src/modules/i18n/locales/en/common.json
 +++ b/src/modules/i18n/locales/en/common.json
-@@ -94,7 +94,7 @@
+@@ -94,10 +94,10 @@
      "openInEditor": "Open in Editor"
    },
    "mainContent": {
 -    "loading": "Loading CloudCLI",
 +    "loading": "Loading Auxbox",
      "settingUpWorkspace": "Setting up your workspace...",
-     "chooseProject": "Choose Your Project",
-     "selectProjectDescription": "Select a project from the sidebar to start coding with Claude. Each project contains your chat sessions and file history.",
+-    "chooseProject": "Choose Your Project",
+-    "selectProjectDescription": "Select a project from the sidebar to start coding with Claude. Each project contains your chat sessions and file history.",
++    "chooseProject": "Pick up where you left off",
++    "selectProjectDescription": "Open a session from the list, or start a new one in any project.",
+     "tip": "Tip",
+     "createProjectMobile": "Tap the menu button above to access projects",
+     "createProjectDesktop": "Create a new project by clicking the folder icon in the sidebar",
+diff --git a/src/modules/i18n/locales/en/sidebar.json b/src/modules/i18n/locales/en/sidebar.json
+index f18c1a7..bfdd6cf 100644
+--- a/src/modules/i18n/locales/en/sidebar.json
++++ b/src/modules/i18n/locales/en/sidebar.json
+@@ -142,7 +142,7 @@
+   },
+   "search": {
+     "modeProjects": "Projects",
+-    "modeConversations": "Conversations",
++    "modeConversations": "Sessions",
+     "modeMore": "More",
+     "conversationsPlaceholder": "Search in conversations...",
+     "searching": "Searching...",
 diff --git a/src/modules/i18n/locales/es/auth.json b/src/modules/i18n/locales/es/auth.json
 index 8f17f14..26782da 100644
 --- a/src/modules/i18n/locales/es/auth.json
@@ -762,18 +780,36 @@ index 646c3c1..072f7e1 100644
      "selectModel": "Pilih Model",
      "providerInfo": {
 diff --git a/src/modules/i18n/locales/id/common.json b/src/modules/i18n/locales/id/common.json
-index 0840fad..3a76cfe 100644
+index 0840fad..f82c599 100644
 --- a/src/modules/i18n/locales/id/common.json
 +++ b/src/modules/i18n/locales/id/common.json
-@@ -88,7 +88,7 @@
+@@ -88,10 +88,10 @@
      "openInEditor": "Buka di Editor"
    },
    "mainContent": {
 -    "loading": "Memuat CloudCLI",
 +    "loading": "Memuat Auxbox",
      "settingUpWorkspace": "Menyiapkan workspace...",
-     "chooseProject": "Pilih Proyek",
-     "selectProjectDescription": "Pilih proyek dari sidebar untuk mulai coding dengan Claude. Setiap proyek berisi sesi chat dan riwayat file.",
+-    "chooseProject": "Pilih Proyek",
+-    "selectProjectDescription": "Pilih proyek dari sidebar untuk mulai coding dengan Claude. Setiap proyek berisi sesi chat dan riwayat file.",
++    "chooseProject": "Lanjutin yang tadi",
++    "selectProjectDescription": "Buka sesi dari daftar, atau mulai yang baru di proyek mana aja.",
+     "tip": "Tips",
+     "createProjectMobile": "Ketuk tombol menu di atas untuk mengakses proyek",
+     "createProjectDesktop": "Buat proyek baru dengan mengeklik ikon folder di sidebar",
+diff --git a/src/modules/i18n/locales/id/sidebar.json b/src/modules/i18n/locales/id/sidebar.json
+index fdfdc4e..07cdd7d 100644
+--- a/src/modules/i18n/locales/id/sidebar.json
++++ b/src/modules/i18n/locales/id/sidebar.json
+@@ -130,7 +130,7 @@
+   },
+   "search": {
+     "modeProjects": "Proyek",
+-    "modeConversations": "Percakapan",
++    "modeConversations": "Sesi",
+     "modeMore": "Lainnya",
+     "conversationsPlaceholder": "Cari dalam percakapan...",
+     "searching": "Mencari...",
 diff --git a/src/modules/i18n/locales/it/auth.json b/src/modules/i18n/locales/it/auth.json
 index af13e09..f095e59 100644
 --- a/src/modules/i18n/locales/it/auth.json
