@@ -1,0 +1,49 @@
+# Builds the web interface: CloudCLI at a fixed version plus ui/auxbox.patch. A TV box cannot run this build itself,
+# so install.sh downloads the result. The release is named after the checksum of the patch.
+name: ui
+on:
+  push:
+    paths: [ui/auxbox.patch, .github/workflows/ui.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  VERSION: v1.37.15
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the source and apply the patch
+        run: |
+          git clone -q --depth 1 --branch "$VERSION" https://github.com/siteboon/claudecodeui.git src
+          git -C src apply --index ../ui/auxbox.patch
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: src/package-lock.json }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: src
+      - name: Types, tests and build
+        working-directory: src
+        run: |
+          npm run typecheck > types.log 2>&1 & a=$!
+          npm run test:client > tests.log 2>&1 & b=$!
+          npm run build:client > build.log 2>&1 & c=$!
+          fail=0
+          for p in $a $b $c; do wait $p || fail=1; done
+          tail -n 60 types.log build.log; tail -n 200 tests.log
+          exit $fail
+      - name: Pack
+        if: always()
+        run: |
+          [ -d src/dist ] || exit 0
+          name=ui-$(sha256sum ui/auxbox.patch | cut -c1-12)
+          tar -C src -czf dist.tar.gz dist && sha256sum dist.tar.gz > dist.tar.gz.sha256
+          echo "name=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dist, path: dist.tar.gz, if-no-files-found: ignore }
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --title "Web interface ${name#ui-}" --notes "CloudCLI $VERSION with ui/auxbox.patch. install.sh downloads this." dist.tar.gz dist.tar.gz.sha256

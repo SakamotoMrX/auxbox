@@ -61,7 +61,7 @@ m["icons"] = [{"src": f"/icons/icon-{s}x{s}.png?{v}", "sizes": f"{s}x{s}", "type
 m["icons"] += [{"src": f"/theme/maskable.png?{v}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
 (dist / "manifest.json").write_text(json.dumps(m, indent=2))
 (dist / "theme").mkdir(exist_ok=True)
-for f in ("krona.woff2", "logo/mark-login.svg"): shutil.copy2(here / f, dist / "theme")
+shutil.copy2(here / "krona.woff2", dist / "theme")
 for svg in ("logo.svg", "favicon.svg"): shutil.copy2(here / "logo/logo.svg", dist / svg)
 if (here / "icons").exists():
     for png in (here / "icons").glob("icon-*.png"): shutil.copy2(png, dist / "icons" / png.name)

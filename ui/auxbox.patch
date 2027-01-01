@@ -1,0 +1,3844 @@
+diff --git a/src/modules/auth/AuthLoadingScreen.tsx b/src/modules/auth/AuthLoadingScreen.tsx
+index b8d4d7e..c38034a 100644
+--- a/src/modules/auth/AuthLoadingScreen.tsx
++++ b/src/modules/auth/AuthLoadingScreen.tsx
+@@ -1,41 +1,17 @@
+ import { useTranslation } from 'react-i18next';
+ 
+-import { CLOUDCLI_WORDMARK_FONT_FAMILY } from '@/shared/constants';
+-
+-const loadingDotAnimationDelays = ['0s', '0.15s', '0.3s'];
++import { AuxMark } from '@/shared/ui';
+ 
+ /** Rendered by the auth module's ProtectedRoute while the initial auth status check is in flight. */
+ export default function AuthLoadingScreen() {
+   const { t } = useTranslation('auth');
+   return (
+-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-4">
+-      <div aria-hidden className="pointer-events-none absolute inset-0">
+-        <div className="absolute -top-40 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
+-      </div>
+-
+-      <div className="relative text-center" role="status" aria-live="polite">
+-        <div className="mb-5 flex justify-center">
+-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/25 ring-1 ring-inset ring-white/20">
+-            <img src="/logo.svg" alt="CloudCLI" className="h-9 w-9" />
+-          </div>
+-        </div>
+-
+-        <h1
+-          className="mb-4 text-2xl font-bold tracking-tight text-foreground"
+-          style={{ fontFamily: CLOUDCLI_WORDMARK_FONT_FAMILY }}
+-        >
+-          CloudCLI
+-        </h1>
+-        <p className="sr-only">{t('misc.loadingState')}</p>
+-        <div aria-hidden className="flex items-center justify-center gap-2">
+-          {loadingDotAnimationDelays.map((delay) => (
+-            <div
+-              key={delay}
+-              className="h-2 w-2 animate-bounce rounded-full bg-primary"
+-              style={{ animationDelay: delay }}
+-            />
+-          ))}
+-        </div>
++    <div className="ax-auth">
++      <div className="ax-sign" role="status" aria-live="polite">
++        <AuxMark />
++        <p aria-hidden="true">Auxbox</p>
++        <span className="sr-only">{t('misc.loadingState')}</span>
++        <span className="ax-meter" data-on aria-hidden="true" />
+       </div>
+     </div>
+   );
+diff --git a/src/modules/auth/AuthScreenLayout.tsx b/src/modules/auth/AuthScreenLayout.tsx
+index 8fd665f..be8ca80 100644
+--- a/src/modules/auth/AuthScreenLayout.tsx
++++ b/src/modules/auth/AuthScreenLayout.tsx
+@@ -1,73 +1,35 @@
+ import type { ReactNode } from 'react';
+ import { useTranslation } from 'react-i18next';
+ 
+-import { IS_PLATFORM } from '@/shared/utils';
++import { AuxMark } from '@/shared/ui';
+ 
+ type AuthScreenLayoutProps = {
+   title: string;
+   description: string;
+   children: ReactNode;
+   footerText: string;
+-  logo?: ReactNode;
+ };
+ 
+-/** Wraps the auth module's LoginForm and SetupForm so both full-screen auth pages share one card layout. */
+-export default function AuthScreenLayout({
+-  title,
+-  description,
+-  children,
+-  footerText,
+-  logo,
+-}: AuthScreenLayoutProps) {
++/** Wraps the auth module's LoginForm and SetupForm: the sign on one side, the form on the other, or under the thumb on a phone. */
++export default function AuthScreenLayout({ title, description, children, footerText }: AuthScreenLayoutProps) {
+   const { t } = useTranslation('auth');
+   return (
+-    <div className="relative h-screen overflow-y-auto bg-background">
+-      {/* Ambient, on-brand backdrop that gives the screen depth without
+-          competing with the card content. Fixed so it stays put while the
+-          form scrolls on short viewports. */}
+-      <div aria-hidden className="pointer-events-none fixed inset-0">
+-        <div className="absolute -top-40 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
+-        <div className="absolute -bottom-32 -left-24 h-[26rem] w-[26rem] rounded-full bg-primary/5 blur-3xl" />
+-        <div className="absolute inset-0 bg-[radial-gradient(hsl(var(--foreground)/0.04)_1px,transparent_1px)] opacity-60 [background-size:22px_22px]" />
++    <div className="ax-auth">
++      <div className="ax-sign">
++        <AuxMark />
++        <p>Auxbox</p>
+       </div>
+-
+-      <div className="relative mx-auto flex min-h-full w-full max-w-md items-center justify-center p-4 py-8">
+-        <div className="w-full rounded-2xl border border-border/70 bg-card/90 p-8 shadow-[0_24px_60px_-20px_hsl(var(--foreground)/0.18)] ring-1 ring-foreground/5 backdrop-blur-xl sm:p-10">
+-          <div className="text-center">
+-            <div className="mb-5 flex justify-center">
+-              {logo ?? (
+-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/25 ring-1 ring-inset ring-white/20">
+-                  <img src="/logo.svg" alt="CloudCLI" className="h-9 w-9" />
+-                </div>
+-              )}
+-            </div>
+-            <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">{title}</h1>
+-            <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">{description}</p>
+-          </div>
+-
+-          <div className="mt-8">{children}</div>
+-
+-          <div className="mt-6 border-t border-border/60 pt-5 text-center">
+-            <p className="text-xs leading-relaxed text-muted-foreground">{footerText}</p>
+-          </div>
+-
+-          {!IS_PLATFORM && (
+-            <div className="mt-4 flex items-center justify-center gap-1.5">
+-              <svg className="h-3.5 w-3.5 text-muted-foreground/50" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+-                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+-              </svg>
+-              <a
+-                href="https://github.com/siteboon/claudecodeui"
+-                target="_blank"
+-                rel="noopener noreferrer"
+-                className="text-xs text-muted-foreground/50 transition-colors hover:text-muted-foreground"
+-              >
+-                {t('misc.openSource')}
+-              </a>
+-            </div>
+-          )}
++      <main className="ax-auth-form">
++        <div>
++          <h1>{title}</h1>
++          <p>{description}</p>
++          {children}
++          <p className="ax-auth-note">{footerText}</p>
++          <a href="https://github.com/siteboon/claudecodeui" target="_blank" rel="noopener noreferrer">
++            {t('misc.openSource')}
++          </a>
+         </div>
+-      </div>
++      </main>
+     </div>
+   );
+ }
+diff --git a/src/modules/chat/composer/ActivityIndicator.tsx b/src/modules/chat/composer/ActivityIndicator.tsx
+index 222edf5..8af43bd 100644
+--- a/src/modules/chat/composer/ActivityIndicator.tsx
++++ b/src/modules/chat/composer/ActivityIndicator.tsx
+@@ -108,12 +108,7 @@ export default function ActivityIndicator({ activity, onAbort, isInputFocused =
+     >
+       <div className="flex items-end justify-between gap-2">
+         <div className={`${tabSurfaceClassName} min-w-0 max-w-full gap-2`}>
+-          <span
+-            className={`h-1.5 w-1.5 shrink-0 animate-pulse rounded-full ${
+-              isBackground ? 'bg-purple-500 dark:bg-purple-400' : 'bg-primary'
+-            }`}
+-            aria-hidden
+-          />
++          <span className="ax-meter" data-on={isBackground ? 'slow' : 'true'} aria-hidden />
+           <Shimmer className="shrink-0 font-medium">{`${label}…`}</Shimmer>
+           {detail && (
+             <span className="min-w-0 truncate text-muted-foreground" title={detail}>{detail}</span>
+diff --git a/src/modules/chat/composer/ChatComposer.tsx b/src/modules/chat/composer/ChatComposer.tsx
+index 7cc8588..33ffd5f 100644
+--- a/src/modules/chat/composer/ChatComposer.tsx
++++ b/src/modules/chat/composer/ChatComposer.tsx
+@@ -302,7 +302,7 @@ export default function ChatComposer({
+     isLoading && !hasAnyInput && !isRecording && !isTranscribing ? t('input.stop') : t('input.send');
+ 
+   return (
+-    <div className="chat-composer-shell relative flex-shrink-0 px-2 pb-2 pt-0 sm:px-4 sm:pb-4 md:px-4 md:pb-6">
++    <div className="chat-composer-shell ax-console relative flex-shrink-0">
+       {!hasPendingPermissions && (
+         // The outer box is inset by the shell's horizontal padding so it matches the
+         // shell's content box. The input below takes its percentage width from that
+diff --git a/src/modules/chat/transcript/MessageComponent.tsx b/src/modules/chat/transcript/MessageComponent.tsx
+index 0b01b96..8a3d99a 100644
+--- a/src/modules/chat/transcript/MessageComponent.tsx
++++ b/src/modules/chat/transcript/MessageComponent.tsx
+@@ -1,11 +1,11 @@
+ import { memo, useCallback, useMemo, useRef } from 'react';
+ import { useTranslation } from 'react-i18next';
+-import { Bot, GitBranchIcon, PencilIcon, XIcon } from 'lucide-react';
++import { Bot, GitBranchIcon, PencilIcon, Wrench, XIcon } from 'lucide-react';
+ 
+ import type { ChatMessage, ClaudePermissionSuggestion, PermissionGrantResult, LLMProvider,DiffLine,Project,QuoteReference } from '@/shared/types';
+ import { formatUsageLimitText, stripProposedPlanEnvelope } from '@/modules/chat/utils/chatFormatting';
+ import { ToolRenderer, ToolErrorDisplay, SubagentPanel, WorkflowPanel, shouldHideToolResult } from '@/modules/chat/tools';
+-import { LLMProviderLogo, Shimmer } from '@/shared/ui';
++import { Shimmer } from '@/shared/ui';
+ import { Reasoning, ReasoningContent, ReasoningTrigger } from '@/modules/chat/transcript/Reasoning';
+ import ChatMessageImages from '@/modules/chat/transcript/ChatMessageImages';
+ import ChatMessageFiles from '@/modules/chat/transcript/ChatMessageFiles';
+@@ -189,12 +189,12 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
+     <div
+       ref={messageRef}
+       data-message-timestamp={message.timestamp || undefined}
+-      className={`chat-message ${message.type} ${isGrouped ? 'grouped' : ''} ${message.type === 'user' ? 'flex justify-end px-3 sm:px-0' : 'px-3 sm:px-0'}`}
++      className={`chat-message ${message.type} ${isGrouped ? 'grouped' : ''} px-3 sm:px-0`}
+     >
+       {message.type === 'user' ? (
+-        /* User turn on the right: claude.ai-style attachment cards above the bubble */
+-        <div className="flex w-full items-end space-x-0 sm:w-auto sm:max-w-[85%] sm:space-x-3 md:max-w-md lg:max-w-lg xl:max-w-xl">
+-          <div className="flex min-w-0 flex-1 flex-col items-end gap-2 sm:flex-initial">
++        /* Your turn: a solid block on the left edge, easy to find when you scroll back */
++        <div className="ax-prompt">
++          <div className="flex min-w-0 flex-col items-start gap-2">
+             {message.images && message.images.length > 0 && (
+               <ChatMessageImages
+                 images={message.images}
+@@ -205,7 +205,7 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
+               <ChatMessageFiles files={message.files} />
+             )}
+             {userCopyContent.trim().length > 0 || (!message.images?.length && !message.files?.length) ? (
+-              <div className="group max-w-full rounded-2xl rounded-br-md border border-border/60 bg-muted/60 px-3 py-2 text-foreground shadow-sm dark:bg-gray-800/60 sm:px-4">
++              <div className="group ax-prompt-block">
+                 <div dir="auto" className="break-words font-chat text-sm">
+                   <Markdown
+                     breaks
+@@ -215,7 +215,7 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
+                     {message.content}
+                   </Markdown>
+                 </div>
+-                <div className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground">
++                <div className="ax-prompt-meta">
+                   {onEditMessage && message.transcriptAnchorId && (
+                     <button
+                       type="button"
+@@ -251,11 +251,6 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
+               </div>
+             )}
+           </div>
+-          {!isGrouped && (
+-            <div className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm text-white sm:flex">
+-              U
+-            </div>
+-          )}
+         </div>
+       ) : message.contextCleared ? (
+         /* Where the context was cleared: the model remembers nothing above this line */
+@@ -307,33 +302,18 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
+       ) : (
+         /* Claude/Error/Tool messages on the left */
+         <div className="w-full">
+-          {!isGrouped && (
++          {/* The display names the agent, so a plain reply starts with its text. */}
++          {!isGrouped && (message.type === 'error' || message.type === 'tool') && (
+             <div className="mb-2 flex items-center space-x-3">
+               {message.type === 'error' ? (
+                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-red-600 text-sm text-white">
+                   !
+                 </div>
+-              ) : message.type === 'tool' ? (
+-                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gray-600 text-sm text-white dark:bg-gray-700">
+-                  🔧
+-                </div>
+               ) : (
+-                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full p-1 text-sm text-foreground">
+-                  <LLMProviderLogo provider={provider} className="h-full w-full" />
+-                </div>
++                <Wrench className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+               )}
+               <div className="text-sm font-medium text-gray-900 dark:text-white">
+-                {message.type === 'error'
+-                  ? t('messageTypes.error')
+-                  : message.type === 'tool'
+-                    ? t('messageTypes.tool')
+-                    : (provider === 'cursor'
+-                        ? t('messageTypes.cursor')
+-                        : provider === 'codex'
+-                          ? t('messageTypes.codex')
+-                          : provider === 'opencode'
+-                              ? t('messageTypes.opencode', { defaultValue: 'OpenCode' })
+-                              : t('messageTypes.claude'))}
++                {message.type === 'error' ? t('messageTypes.error') : t('messageTypes.tool')}
+               </div>
+             </div>
+           )}
+diff --git a/src/modules/chat/transcript/ProviderSelectionEmptyState.tsx b/src/modules/chat/transcript/ProviderSelectionEmptyState.tsx
+index 28b778f..0566fdb 100644
+--- a/src/modules/chat/transcript/ProviderSelectionEmptyState.tsx
++++ b/src/modules/chat/transcript/ProviderSelectionEmptyState.tsx
+@@ -1,6 +1,6 @@
+ import React, { useCallback, useMemo, useState } from "react";
+ import { ChevronDown, Plus } from "lucide-react";
+-import { Trans, useTranslation } from "react-i18next";
++import { useTranslation } from "react-i18next";
+ 
+ import type {
+   ProjectSession,
+@@ -18,7 +18,6 @@ import {
+   CommandInput,
+   CommandList,
+   CommandEmpty,
+-  Card,
+   Button,
+   LLMProviderLogo,
+ } from "@/shared/ui";
+@@ -33,9 +32,6 @@ const PROVIDER_META: { id: LLMProvider; name: string }[] = [
+   { id: "opencode", name: "OpenCode" },
+ ];
+ 
+-const MOD_KEY =
+-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+-
+ // cmdk's default filter is fuzzy (loose character-subsequence scoring), which
+ // surfaces unrelated models — e.g. searching "chatgpt" also matched "Fable".
+ // Require every whitespace-separated search token to appear as a literal
+@@ -184,48 +180,44 @@ export default function ProviderSelectionEmptyState({
+ 
+   if (!selectedSession && !currentSessionId) {
+     return (
+-      <div className="flex h-full items-center justify-center px-4">
+-        <div className="w-full max-w-[34.25rem]">
+-          <div className="mb-8 text-center">
+-            <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+-              {t("providerSelection.title")}
+-            </h2>
+-            <p className="mt-1 text-[13px] text-muted-foreground">
+-              {t("providerSelection.description")}
+-            </p>
+-          </div>
++      <div className="ax-patch">
++        <div className="chat-content-width mx-auto w-full">
++          <h2>{t("providerSelection.title")}</h2>
++
++          <fieldset className="ax-tray ax-sockets">
++            <legend className="sr-only">{t("providerSelection.description")}</legend>
++            {PROVIDER_META.map(({ id }) => (
++              <label key={id} className="ax-socket">
++                <input
++                  type="radio"
++                  name="agent"
++                  value={id}
++                  checked={id === provider}
++                  onChange={() => {
++                    setProvider(id);
++                    writeSelectedProvider(id);
++                  }}
++                />
++                <span className="ax-jack" aria-hidden="true"><span className="ax-plug" /></span>
++                <span className="ax-socket-name">
++                  <LLMProviderLogo provider={id} className="h-4 w-4 flex-shrink-0" />
++                  {getProviderDisplayName(id)}
++                </span>
++              </label>
++            ))}
++          </fieldset>
+ 
+           <Dialog open={dialogOpen} onOpenChange={setPickerOpen}>
+             <DialogTrigger asChild>
+-              <Card
+-                className="group mx-auto max-w-xs cursor-pointer border-border/60 transition-all duration-150 hover:border-border hover:shadow-md active:scale-[0.99]"
+-                role="button"
+-                tabIndex={0}
+-              >
+-                <div className="flex items-center gap-2 p-3">
+-                  <LLMProviderLogo
+-                    provider={provider}
+-                    className="h-5 w-5 shrink-0"
+-                  />
+-                  <div className="min-w-0 flex-1">
+-                    <div className="flex items-center gap-1">
+-                      <span className="text-xs font-semibold text-foreground">
+-                        {getProviderDisplayName(provider)}
+-                      </span>
+-                      <span className="text-xs text-muted-foreground">·</span>
+-                      <span className="truncate text-xs text-foreground">
+-                        {currentModelLabel}
+-                      </span>
+-                    </div>
+-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+-                      {t("providerSelection.clickToChange", {
+-                        defaultValue: "Click to change model",
+-                      })}
+-                    </p>
+-                  </div>
+-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-y-0.5" />
+-                </div>
+-              </Card>
++              <button type="button" className="ax-model">
++                <span className="ax-model-name">{currentModelLabel}</span>
++                <span>
++                  {t("providerSelection.clickToChange", {
++                    defaultValue: "Click to change model",
++                  })}
++                </span>
++                <ChevronDown aria-hidden />
++              </button>
+             </DialogTrigger>
+ 
+             <DialogContent className="max-w-md overflow-hidden p-0">
+@@ -313,39 +305,6 @@ export default function ProviderSelectionEmptyState({
+             </DialogContent>
+           </Dialog>
+ 
+-          <p className="mt-4 text-center text-sm text-muted-foreground/70">
+-            {
+-              {
+-                claude: t("providerSelection.readyPrompt.claude", {
+-                  model: providerModels.claude,
+-                }),
+-                cursor: t("providerSelection.readyPrompt.cursor", {
+-                  model: providerModels.cursor,
+-                }),
+-                codex: t("providerSelection.readyPrompt.codex", {
+-                  model: providerModels.codex,
+-                }),
+-                opencode: t("providerSelection.readyPrompt.opencode", {
+-                  model: providerModels.opencode,
+-                  defaultValue: "Ready with OpenCode {{model}}",
+-                }),
+-              }[provider]
+-            }
+-          </p>
+-
+-          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground/60">
+-            <Trans
+-              ns="chat"
+-              i18nKey="providerSelection.pressToSearch"
+-              values={{ shortcut: MOD_KEY === "⌘" ? "⌘K" : "Ctrl+K" }}
+-              components={{
+-                kbd: (
+-                  <kbd className="inline-flex items-center gap-0.5 rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]" />
+-                ),
+-              }}
+-            />
+-          </p>
+-
+           {provider && tasksEnabled && isTaskMasterInstalled && (
+             <div className="mt-5">
+               <NextTaskBanner
+@@ -361,12 +320,10 @@ export default function ProviderSelectionEmptyState({
+ 
+   if (selectedSession) {
+     return (
+-      <div className="flex h-full items-center justify-center">
+-        <div className="max-w-[34.25rem] px-6 text-center">
+-          <p className="mb-1.5 text-lg font-semibold text-foreground">
+-            {t("session.continue.title")}
+-          </p>
+-          <p className="text-sm leading-relaxed text-muted-foreground">
++      <div className="ax-patch">
++        <div className="chat-content-width mx-auto w-full">
++          <h2>{t("session.continue.title")}</h2>
++          <p>
+             {t("session.continue.description")}
+           </p>
+ 
+diff --git a/src/modules/i18n/locales/cs/auth.json b/src/modules/i18n/locales/cs/auth.json
+index 405ab10..961bd87 100644
+--- a/src/modules/i18n/locales/cs/auth.json
++++ b/src/modules/i18n/locales/cs/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Vítejte zpět",
+-    "description": "Přihlaste se ke svému účtu CloudCLI na vlastním serveru",
++    "description": "Přihlaste se ke svému účtu Auxbox na vlastním serveru",
+     "username": "Uživatelské jméno",
+     "password": "Heslo",
+     "submit": "Přihlásit se",
+@@ -15,7 +15,7 @@
+       "username": "Zadejte uživatelské jméno",
+       "password": "Zadejte heslo"
+     },
+-    "footerText": "Pro přístup do CloudCLI zadejte přihlašovací údaje"
++    "footerText": "Pro přístup do Auxbox zadejte přihlašovací údaje"
+   },
+   "register": {
+     "title": "Vytvoření účtu",
+diff --git a/src/modules/i18n/locales/cs/common.json b/src/modules/i18n/locales/cs/common.json
+index 9d7c9d1..b323a6d 100644
+--- a/src/modules/i18n/locales/cs/common.json
++++ b/src/modules/i18n/locales/cs/common.json
+@@ -103,7 +103,7 @@
+     "openInEditor": "Otevřít v editoru"
+   },
+   "mainContent": {
+-    "loading": "Načítání CloudCLI",
++    "loading": "Načítání Auxbox",
+     "settingUpWorkspace": "Připravuje se váš pracovní prostor...",
+     "chooseProject": "Vyberte projekt",
+     "selectProjectDescription": "Vyberte projekt v postranním panelu a začněte programovat s asistentem Claude. Každý projekt obsahuje vaše relace chatu a historii souborů.",
+diff --git a/src/modules/i18n/locales/de/auth.json b/src/modules/i18n/locales/de/auth.json
+index 0a1d522..865f112 100644
+--- a/src/modules/i18n/locales/de/auth.json
++++ b/src/modules/i18n/locales/de/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Willkommen zurück",
+-    "description": "Meld dich bei deinem CloudCLI-Konto an",
++    "description": "Meld dich bei deinem Auxbox-Konto an",
+     "username": "Benutzername",
+     "password": "Passwort",
+     "submit": "Anmelden",
+diff --git a/src/modules/i18n/locales/de/common.json b/src/modules/i18n/locales/de/common.json
+index 3f4c5bc..fe8b046 100644
+--- a/src/modules/i18n/locales/de/common.json
++++ b/src/modules/i18n/locales/de/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Im Editor öffnen"
+   },
+   "mainContent": {
+-    "loading": "CloudCLI wird geladen",
++    "loading": "Auxbox wird geladen",
+     "settingUpWorkspace": "Arbeitsbereich wird eingerichtet...",
+     "chooseProject": "Projekt auswählen",
+     "selectProjectDescription": "Wähl ein Projekt aus der Seitenleiste, um mit Claude zu programmieren. Jedes Projekt enthält deine Chat-Sitzungen und den Dateiverlauf.",
+diff --git a/src/modules/i18n/locales/en/auth.json b/src/modules/i18n/locales/en/auth.json
+index 3cd78df..676470c 100644
+--- a/src/modules/i18n/locales/en/auth.json
++++ b/src/modules/i18n/locales/en/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Welcome Back",
+-    "description": "Sign in to your CloudCLI self-hosted account",
++    "description": "Sign in to your Auxbox self-hosted account",
+     "username": "Username",
+     "password": "Password",
+     "submit": "Sign In",
+@@ -15,7 +15,7 @@
+       "username": "Enter your username",
+       "password": "Enter your password"
+     },
+-    "footerText": "Enter your credentials to access CloudCLI"
++    "footerText": "Enter your credentials to access Auxbox"
+   },
+   "register": {
+     "title": "Create Account",
+diff --git a/src/modules/i18n/locales/en/chat.json b/src/modules/i18n/locales/en/chat.json
+index 6717fb0..d807d63 100644
+--- a/src/modules/i18n/locales/en/chat.json
++++ b/src/modules/i18n/locales/en/chat.json
+@@ -234,7 +234,7 @@
+     }
+   },
+   "providerSelection": {
+-    "title": "Choose Your AI Assistant",
++    "title": "Plug in an agent",
+     "description": "Select a provider to start a new conversation",
+     "selectModel": "Select Model",
+     "providerInfo": {
+diff --git a/src/modules/i18n/locales/en/common.json b/src/modules/i18n/locales/en/common.json
+index 9927987..22bd1f1 100644
+--- a/src/modules/i18n/locales/en/common.json
++++ b/src/modules/i18n/locales/en/common.json
+@@ -94,7 +94,7 @@
+     "openInEditor": "Open in Editor"
+   },
+   "mainContent": {
+-    "loading": "Loading CloudCLI",
++    "loading": "Loading Auxbox",
+     "settingUpWorkspace": "Setting up your workspace...",
+     "chooseProject": "Choose Your Project",
+     "selectProjectDescription": "Select a project from the sidebar to start coding with Claude. Each project contains your chat sessions and file history.",
+diff --git a/src/modules/i18n/locales/es/auth.json b/src/modules/i18n/locales/es/auth.json
+index 8f17f14..26782da 100644
+--- a/src/modules/i18n/locales/es/auth.json
++++ b/src/modules/i18n/locales/es/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Bienvenido de nuevo",
+-    "description": "Inicia sesión en tu cuenta autoalojada de CloudCLI",
++    "description": "Inicia sesión en tu cuenta autoalojada de Auxbox",
+     "username": "Usuario",
+     "password": "Contraseña",
+     "submit": "Iniciar sesión",
+@@ -15,7 +15,7 @@
+       "username": "Escribe tu usuario",
+       "password": "Escribe tu contraseña"
+     },
+-    "footerText": "Escribe tus credenciales para acceder a CloudCLI"
++    "footerText": "Escribe tus credenciales para acceder a Auxbox"
+   },
+   "register": {
+     "title": "Crear cuenta",
+diff --git a/src/modules/i18n/locales/es/common.json b/src/modules/i18n/locales/es/common.json
+index 3179fca..3b269e3 100644
+--- a/src/modules/i18n/locales/es/common.json
++++ b/src/modules/i18n/locales/es/common.json
+@@ -100,7 +100,7 @@
+     "openInEditor": "Abrir en el editor"
+   },
+   "mainContent": {
+-    "loading": "Cargando CloudCLI",
++    "loading": "Cargando Auxbox",
+     "settingUpWorkspace": "Preparando tu espacio de trabajo...",
+     "chooseProject": "Elige tu proyecto",
+     "selectProjectDescription": "Selecciona un proyecto en la barra lateral para empezar a programar con Claude. Cada proyecto contiene tus sesiones de chat e historial de archivos.",
+diff --git a/src/modules/i18n/locales/fr/auth.json b/src/modules/i18n/locales/fr/auth.json
+index 9656b0b..88a2bc8 100644
+--- a/src/modules/i18n/locales/fr/auth.json
++++ b/src/modules/i18n/locales/fr/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Bon retour",
+-    "description": "Connectez-vous à votre compte CloudCLI auto-hébergé",
++    "description": "Connectez-vous à votre compte Auxbox auto-hébergé",
+     "username": "Nom d'utilisateur",
+     "password": "Mot de passe",
+     "submit": "Se connecter",
+diff --git a/src/modules/i18n/locales/fr/common.json b/src/modules/i18n/locales/fr/common.json
+index 77af6da..928cece 100644
+--- a/src/modules/i18n/locales/fr/common.json
++++ b/src/modules/i18n/locales/fr/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Ouvrir dans l'éditeur"
+   },
+   "mainContent": {
+-    "loading": "Chargement de CloudCLI",
++    "loading": "Chargement de Auxbox",
+     "settingUpWorkspace": "Préparation de votre espace de travail...",
+     "chooseProject": "Choisissez votre projet",
+     "selectProjectDescription": "Sélectionnez un projet dans la barre latérale pour commencer à coder avec Claude. Chaque projet contient vos sessions de chat et l'historique des fichiers.",
+diff --git a/src/modules/i18n/locales/he/auth.json b/src/modules/i18n/locales/he/auth.json
+index d8c9807..4b6485b 100644
+--- a/src/modules/i18n/locales/he/auth.json
++++ b/src/modules/i18n/locales/he/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "ברוכים השבים",
+-    "description": "התחברות לחשבון CloudCLI באירוח עצמי",
++    "description": "התחברות לחשבון Auxbox באירוח עצמי",
+     "username": "שם משתמש",
+     "password": "סיסמה",
+     "submit": "התחברות",
+@@ -15,7 +15,7 @@
+       "username": "הזנת שם משתמש",
+       "password": "הזנת סיסמה"
+     },
+-    "footerText": "יש להזין פרטי התחברות כדי לגשת ל-CloudCLI"
++    "footerText": "יש להזין פרטי התחברות כדי לגשת ל-Auxbox"
+   },
+   "register": {
+     "title": "יצירת חשבון",
+diff --git a/src/modules/i18n/locales/he/common.json b/src/modules/i18n/locales/he/common.json
+index 73c5eb4..4ea407e 100644
+--- a/src/modules/i18n/locales/he/common.json
++++ b/src/modules/i18n/locales/he/common.json
+@@ -98,7 +98,7 @@
+     "openInEditor": "פתיחה בעורך"
+   },
+   "mainContent": {
+-    "loading": "טוען את CloudCLI",
++    "loading": "טוען את Auxbox",
+     "settingUpWorkspace": "מכין את סביבת העבודה…",
+     "chooseProject": "בחירת פרויקט",
+     "selectProjectDescription": "יש לבחור פרויקט בסרגל הצד כדי להתחיל לכתוב קוד עם Claude. כל פרויקט מכיל את סשני הצ'אט ואת היסטוריית הקבצים שלו.",
+diff --git a/src/modules/i18n/locales/id/auth.json b/src/modules/i18n/locales/id/auth.json
+index fa0db27..4b8e8da 100644
+--- a/src/modules/i18n/locales/id/auth.json
++++ b/src/modules/i18n/locales/id/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Selamat Datang Kembali",
+-    "description": "Masuk ke akun CloudCLI self-hosted",
++    "description": "Masuk ke akun Auxbox self-hosted",
+     "username": "Nama Pengguna",
+     "password": "Kata Sandi",
+     "submit": "Masuk",
+@@ -15,7 +15,7 @@
+       "username": "Masukkan nama pengguna",
+       "password": "Masukkan kata sandi"
+     },
+-    "footerText": "Masukkan kredensial untuk mengakses CloudCLI"
++    "footerText": "Masukkan kredensial untuk mengakses Auxbox"
+   },
+   "register": {
+     "title": "Buat Akun",
+diff --git a/src/modules/i18n/locales/id/chat.json b/src/modules/i18n/locales/id/chat.json
+index 646c3c1..072f7e1 100644
+--- a/src/modules/i18n/locales/id/chat.json
++++ b/src/modules/i18n/locales/id/chat.json
+@@ -178,7 +178,7 @@
+     }
+   },
+   "providerSelection": {
+-    "title": "Pilih Asisten AI",
++    "title": "Colok agen",
+     "description": "Pilih provider untuk memulai percakapan baru",
+     "selectModel": "Pilih Model",
+     "providerInfo": {
+diff --git a/src/modules/i18n/locales/id/common.json b/src/modules/i18n/locales/id/common.json
+index 0840fad..3a76cfe 100644
+--- a/src/modules/i18n/locales/id/common.json
++++ b/src/modules/i18n/locales/id/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Buka di Editor"
+   },
+   "mainContent": {
+-    "loading": "Memuat CloudCLI",
++    "loading": "Memuat Auxbox",
+     "settingUpWorkspace": "Menyiapkan workspace...",
+     "chooseProject": "Pilih Proyek",
+     "selectProjectDescription": "Pilih proyek dari sidebar untuk mulai coding dengan Claude. Setiap proyek berisi sesi chat dan riwayat file.",
+diff --git a/src/modules/i18n/locales/it/auth.json b/src/modules/i18n/locales/it/auth.json
+index af13e09..f095e59 100644
+--- a/src/modules/i18n/locales/it/auth.json
++++ b/src/modules/i18n/locales/it/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Bentornato",
+-    "description": "Accedi al tuo account CloudCLI self-hosted",
++    "description": "Accedi al tuo account Auxbox self-hosted",
+     "username": "Nome utente",
+     "password": "Password",
+     "submit": "Accedi",
+diff --git a/src/modules/i18n/locales/it/common.json b/src/modules/i18n/locales/it/common.json
+index 201710f..d20ce06 100644
+--- a/src/modules/i18n/locales/it/common.json
++++ b/src/modules/i18n/locales/it/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Apri nell'editor"
+   },
+   "mainContent": {
+-    "loading": "Caricamento CloudCLI",
++    "loading": "Caricamento Auxbox",
+     "settingUpWorkspace": "Preparazione dell'area di lavoro...",
+     "chooseProject": "Scegli il tuo progetto",
+     "selectProjectDescription": "Seleziona un progetto dalla barra laterale per iniziare a programmare con Claude. Ogni progetto contiene le tue sessioni di chat e la cronologia dei file.",
+diff --git a/src/modules/i18n/locales/ja/auth.json b/src/modules/i18n/locales/ja/auth.json
+index 5b18117..c92cb62 100644
+--- a/src/modules/i18n/locales/ja/auth.json
++++ b/src/modules/i18n/locales/ja/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "おかえりなさい",
+-    "description": "CloudCLIアカウントにサインイン",
++    "description": "Auxboxアカウントにサインイン",
+     "username": "ユーザー名",
+     "password": "パスワード",
+     "submit": "サインイン",
+@@ -15,7 +15,7 @@
+       "username": "ユーザー名を入力",
+       "password": "パスワードを入力"
+     },
+-    "footerText": "認証情報を入力して CloudCLI にアクセスしてください"
++    "footerText": "認証情報を入力して Auxbox にアクセスしてください"
+   },
+   "register": {
+     "title": "アカウント作成",
+diff --git a/src/modules/i18n/locales/ja/common.json b/src/modules/i18n/locales/ja/common.json
+index 8e1b371..3ff89de 100644
+--- a/src/modules/i18n/locales/ja/common.json
++++ b/src/modules/i18n/locales/ja/common.json
+@@ -94,7 +94,7 @@
+     "openInEditor": "エディタで開く"
+   },
+   "mainContent": {
+-    "loading": "CloudCLI を読み込んでいます",
++    "loading": "Auxbox を読み込んでいます",
+     "settingUpWorkspace": "ワークスペースを準備しています...",
+     "chooseProject": "プロジェクトを選択",
+     "selectProjectDescription": "サイドバーからプロジェクトを選択して、Claudeとコーディングを始めましょう。各プロジェクトにはチャットセッションとファイル履歴が含まれています。",
+diff --git a/src/modules/i18n/locales/ko/auth.json b/src/modules/i18n/locales/ko/auth.json
+index 2062ce2..ac96d25 100644
+--- a/src/modules/i18n/locales/ko/auth.json
++++ b/src/modules/i18n/locales/ko/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "다시 오신 것을 환영합니다",
+-    "description": "CloudCLI 계정에 로그인하세요",
++    "description": "Auxbox 계정에 로그인하세요",
+     "username": "사용자명",
+     "password": "비밀번호",
+     "submit": "로그인",
+@@ -15,7 +15,7 @@
+       "username": "사용자명을 입력하세요",
+       "password": "비밀번호를 입력하세요"
+     },
+-    "footerText": "CloudCLI에 접속하려면 로그인 정보를 입력하세요"
++    "footerText": "Auxbox에 접속하려면 로그인 정보를 입력하세요"
+   },
+   "register": {
+     "title": "계정 생성",
+diff --git a/src/modules/i18n/locales/ko/common.json b/src/modules/i18n/locales/ko/common.json
+index 40865cf..32bc73c 100644
+--- a/src/modules/i18n/locales/ko/common.json
++++ b/src/modules/i18n/locales/ko/common.json
+@@ -94,7 +94,7 @@
+     "openInEditor": "에디터에서 열기"
+   },
+   "mainContent": {
+-    "loading": "CloudCLI 로딩 중",
++    "loading": "Auxbox 로딩 중",
+     "settingUpWorkspace": "워크스페이스 설정 중...",
+     "chooseProject": "프로젝트 선택",
+     "selectProjectDescription": "사이드바에서 프로젝트를 선택하여 Claude와 코딩을 시작하세요. 각 프로젝트에는 채팅 세션과 파일 히스토리가 포함됩니다.",
+diff --git a/src/modules/i18n/locales/pt-BR/auth.json b/src/modules/i18n/locales/pt-BR/auth.json
+index 619e131..ffdd1ef 100644
+--- a/src/modules/i18n/locales/pt-BR/auth.json
++++ b/src/modules/i18n/locales/pt-BR/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Bem-vindo de volta",
+-    "description": "Entre na sua conta auto-hospedada do CloudCLI",
++    "description": "Entre na sua conta auto-hospedada do Auxbox",
+     "username": "Nome de usuário",
+     "password": "Senha",
+     "submit": "Entrar",
+@@ -15,7 +15,7 @@
+       "username": "Digite seu nome de usuário",
+       "password": "Digite sua senha"
+     },
+-    "footerText": "Digite suas credenciais para acessar o CloudCLI"
++    "footerText": "Digite suas credenciais para acessar o Auxbox"
+   },
+   "register": {
+     "title": "Criar conta",
+diff --git a/src/modules/i18n/locales/pt-BR/common.json b/src/modules/i18n/locales/pt-BR/common.json
+index b6f4b5d..b6ad1cb 100644
+--- a/src/modules/i18n/locales/pt-BR/common.json
++++ b/src/modules/i18n/locales/pt-BR/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Abrir no editor"
+   },
+   "mainContent": {
+-    "loading": "Carregando CloudCLI",
++    "loading": "Carregando Auxbox",
+     "settingUpWorkspace": "Configurando seu espaço de trabalho...",
+     "chooseProject": "Escolha seu projeto",
+     "selectProjectDescription": "Selecione um projeto na barra lateral para começar a codar com o Claude. Cada projeto contém suas sessões de chat e histórico de arquivos.",
+diff --git a/src/modules/i18n/locales/ru/auth.json b/src/modules/i18n/locales/ru/auth.json
+index 919a4a3..d9e3d11 100644
+--- a/src/modules/i18n/locales/ru/auth.json
++++ b/src/modules/i18n/locales/ru/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Добро пожаловать",
+-    "description": "Войдите в свой аккаунт CloudCLI",
++    "description": "Войдите в свой аккаунт Auxbox",
+     "username": "Имя пользователя",
+     "password": "Пароль",
+     "submit": "Войти",
+diff --git a/src/modules/i18n/locales/ru/common.json b/src/modules/i18n/locales/ru/common.json
+index efc2d8d..6fba0e1 100644
+--- a/src/modules/i18n/locales/ru/common.json
++++ b/src/modules/i18n/locales/ru/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Открыть в редакторе"
+   },
+   "mainContent": {
+-    "loading": "Загрузка CloudCLI",
++    "loading": "Загрузка Auxbox",
+     "settingUpWorkspace": "Настройка рабочего пространства...",
+     "chooseProject": "Выберите проект",
+     "selectProjectDescription": "Выберите проект на боковой панели, чтобы начать работу с Claude. Каждый проект содержит ваши сеансы чата и историю файлов.",
+diff --git a/src/modules/i18n/locales/tr/auth.json b/src/modules/i18n/locales/tr/auth.json
+index 99dd795..385ea81 100644
+--- a/src/modules/i18n/locales/tr/auth.json
++++ b/src/modules/i18n/locales/tr/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "Tekrar Hoş Geldin",
+-    "description": "Kendi CloudCLI hesabına giriş yap",
++    "description": "Kendi Auxbox hesabına giriş yap",
+     "username": "Kullanıcı Adı",
+     "password": "Şifre",
+     "submit": "Giriş Yap",
+@@ -15,7 +15,7 @@
+       "username": "Kullanıcı adını gir",
+       "password": "Şifreni gir"
+     },
+-    "footerText": "CloudCLI'ye erişmek için bilgilerinizi girin"
++    "footerText": "Auxbox'ye erişmek için bilgilerinizi girin"
+   },
+   "register": {
+     "title": "Hesap Oluştur",
+diff --git a/src/modules/i18n/locales/tr/common.json b/src/modules/i18n/locales/tr/common.json
+index b705462..1f39e18 100644
+--- a/src/modules/i18n/locales/tr/common.json
++++ b/src/modules/i18n/locales/tr/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "Editörde Aç"
+   },
+   "mainContent": {
+-    "loading": "CloudCLI Yükleniyor",
++    "loading": "Auxbox Yükleniyor",
+     "settingUpWorkspace": "Çalışma alanın hazırlanıyor...",
+     "chooseProject": "Projeni Seç",
+     "selectProjectDescription": "Claude ile kodlamaya başlamak için kenar çubuğundan bir proje seç. Her proje kendi sohbet oturumlarını ve dosya geçmişini içerir.",
+diff --git a/src/modules/i18n/locales/zh-CN/auth.json b/src/modules/i18n/locales/zh-CN/auth.json
+index 9942051..b4d86c0 100644
+--- a/src/modules/i18n/locales/zh-CN/auth.json
++++ b/src/modules/i18n/locales/zh-CN/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "欢迎回来",
+-    "description": "登录您的 CloudCLI 账户",
++    "description": "登录您的 Auxbox 账户",
+     "username": "用户名",
+     "password": "密码",
+     "submit": "登录",
+@@ -15,7 +15,7 @@
+       "username": "输入您的用户名",
+       "password": "输入您的密码"
+     },
+-    "footerText": "输入用户名和密码以访问 CloudCLI"
++    "footerText": "输入用户名和密码以访问 Auxbox"
+   },
+   "register": {
+     "title": "创建账户",
+diff --git a/src/modules/i18n/locales/zh-CN/common.json b/src/modules/i18n/locales/zh-CN/common.json
+index 01e2785..a01608c 100644
+--- a/src/modules/i18n/locales/zh-CN/common.json
++++ b/src/modules/i18n/locales/zh-CN/common.json
+@@ -94,7 +94,7 @@
+     "openInEditor": "在编辑器中打开"
+   },
+   "mainContent": {
+-    "loading": "正在加载 CloudCLI",
++    "loading": "正在加载 Auxbox",
+     "settingUpWorkspace": "正在设置您的工作空间...",
+     "chooseProject": "选择您的项目",
+     "selectProjectDescription": "从侧边栏选择一个项目以开始使用 Claude 进行编程。每个项目包含您的聊天会话和文件历史。",
+diff --git a/src/modules/i18n/locales/zh-TW/auth.json b/src/modules/i18n/locales/zh-TW/auth.json
+index 02cfed8..6b5ffa6 100644
+--- a/src/modules/i18n/locales/zh-TW/auth.json
++++ b/src/modules/i18n/locales/zh-TW/auth.json
+@@ -1,7 +1,7 @@
+ {
+   "login": {
+     "title": "歡迎回來",
+-    "description": "登入您的 CloudCLI 帳戶",
++    "description": "登入您的 Auxbox 帳戶",
+     "username": "使用者名稱",
+     "password": "密碼",
+     "submit": "登入",
+diff --git a/src/modules/i18n/locales/zh-TW/common.json b/src/modules/i18n/locales/zh-TW/common.json
+index 9cf360d..96cc386 100644
+--- a/src/modules/i18n/locales/zh-TW/common.json
++++ b/src/modules/i18n/locales/zh-TW/common.json
+@@ -88,7 +88,7 @@
+     "openInEditor": "在編輯器中開啟"
+   },
+   "mainContent": {
+-    "loading": "正在載入 CloudCLI",
++    "loading": "正在載入 Auxbox",
+     "settingUpWorkspace": "正在設定您的工作區...",
+     "chooseProject": "選擇您的專案",
+     "selectProjectDescription": "從側邊欄選擇一個專案以開始使用 Claude 進行程式開發。每個專案包含您的聊天紀錄和檔案歷史。",
+diff --git a/src/modules/project-workspace/MobileMenuButton.tsx b/src/modules/project-workspace/MobileMenuButton.tsx
+deleted file mode 100644
+index ff7882a..0000000
+--- a/src/modules/project-workspace/MobileMenuButton.tsx
++++ /dev/null
+@@ -1,30 +0,0 @@
+-import { useTranslation } from 'react-i18next';
+-import { useMobileMenuHandlers } from '@/modules/project-workspace/hooks/useMobileMenuHandlers';
+-
+-type MobileMenuButtonProps = {
+-  onMenuClick: () => void;
+-  compact?: boolean;
+-};
+-
+-/** Rendered by WorkspaceHeader and WorkspaceStateView to open the sidebar drawer on mobile. */
+-export default function MobileMenuButton({ onMenuClick, compact = false }: MobileMenuButtonProps) {
+-  const { t } = useTranslation();
+-  const { handleMobileMenuClick, handleMobileMenuTouchEnd } = useMobileMenuHandlers(onMenuClick);
+-
+-  const buttonClasses = compact
+-    ? 'p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent/60 pwa-menu-button'
+-    : 'p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent/60 touch-manipulation active:scale-95 pwa-menu-button flex-shrink-0';
+-
+-  return (
+-    <button
+-      onClick={handleMobileMenuClick}
+-      onTouchEnd={handleMobileMenuTouchEnd}
+-      className={buttonClasses}
+-      aria-label={t('misc.openMenu')}
+-    >
+-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+-      </svg>
+-    </button>
+-  );
+-}
+diff --git a/src/modules/project-workspace/ProjectMainRegion.tsx b/src/modules/project-workspace/ProjectMainRegion.tsx
+index b42271b..5f04dc5 100644
+--- a/src/modules/project-workspace/ProjectMainRegion.tsx
++++ b/src/modules/project-workspace/ProjectMainRegion.tsx
+@@ -16,7 +16,6 @@ function ProjectMainRegion({
+     selectedSession,
+     activeTab,
+     setActiveTab,
+-    setSidebarOpen,
+     isLoadingProjects,
+     openSettings,
+     externalMessageUpdate,
+@@ -29,10 +28,6 @@ function ProjectMainRegion({
+     routeSessionId,
+   } = useProjectMainState();
+ 
+-  const handleOpenSidebar = useCallback(() => {
+-    setSidebarOpen(true);
+-  }, [setSidebarOpen]);
+-
+   const handleNavigateToSession = useCallback((
+     targetSessionId: string,
+     options?: SessionNavigationOptions,
+@@ -61,7 +56,6 @@ function ProjectMainRegion({
+       ws={ws}
+       sendMessage={sendMessage}
+       isMobile={isMobile}
+-      onMenuClick={handleOpenSidebar}
+       isLoading={isLoadingProjects}
+       onNavigateToSession={handleNavigateToSession}
+       onNewSession={handleNewSession}
+diff --git a/src/modules/project-workspace/ProjectRail.tsx b/src/modules/project-workspace/ProjectRail.tsx
+new file mode 100644
+index 0000000..0369ad0
+--- /dev/null
++++ b/src/modules/project-workspace/ProjectRail.tsx
+@@ -0,0 +1,104 @@
++import { List, Settings } from 'lucide-react';
++import { memo } from 'react';
++import type { KeyboardEvent } from 'react';
++import { useTranslation } from 'react-i18next';
++
++import { PluginIcon } from '@/modules/plugins';
++import { useProjectMainState } from '@/modules/project-workspace/context/ProjectsStateContext';
++import { useSessionList } from '@/modules/project-workspace/hooks/useSessionList';
++import { useWorkspaceTools } from '@/modules/project-workspace/hooks/useWorkspaceTools';
++import { useBusySessionIdSet } from '@/shared/context/SessionProtectionContext';
++import type { ProjectWorkspaceShellProps } from '@/shared/types';
++import { AuxMark } from '@/shared/ui';
++
++/** Arrow keys move between the tools, in both directions because the row stands upright on a wide screen. */
++function handleToolKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
++  const keys = Array.from(
++    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
++  );
++  const current = keys.indexOf(event.currentTarget);
++  const next = {
++    ArrowRight: current + 1, ArrowDown: current + 1, ArrowLeft: current - 1, ArrowUp: current - 1, Home: 0, End: keys.length - 1,
++  }[event.key];
++  if (next === undefined) return;
++  event.preventDefault();
++  const target = keys[(next + keys.length) % keys.length];
++  target?.focus();
++  target?.click();
++}
++
++/** Rendered by ProjectWorkspaceShell as the app's main navigation: a rail on the left, or a dock under the thumb on a phone. */
++function ProjectRail({ isMobile }: Pick<ProjectWorkspaceShellProps, 'isMobile'>) {
++  const { t } = useTranslation(['common', 'sidebar']);
++  const { selectedProject, activeTab, setActiveTab, setSidebarOpen, openSettings } = useProjectMainState();
++  const sessionList = useSessionList(isMobile);
++  const tools = useWorkspaceTools();
++  const runningCount = useBusySessionIdSet().size;
++  // On a phone the list covers the tool, so only one of the two keys may be down.
++  const isToolHidden = isMobile && sessionList.isShown;
++  const sessionsLabel = t('sidebar:sessions.title');
++
++  return (
++    <nav className="ax-rail" data-dock={isMobile || undefined} aria-label={t('tabs.views')}>
++      {!isMobile && <AuxMark className="ax-rail-mark" />}
++      <div className="ax-tray">
++        <button
++          type="button"
++          className="ax-key"
++          data-down={sessionList.isShown || undefined}
++          aria-pressed={sessionList.isShown}
++          onClick={sessionList.toggle}
++        >
++          <List aria-hidden />
++          <span>{sessionsLabel}</span>
++          {runningCount > 0 && (
++            <span className="ax-count">
++              {runningCount}
++              <span className="sr-only"> {t('sidebar:running.title', 'Running now')}</span>
++            </span>
++          )}
++        </button>
++      </div>
++      <div className="ax-tray" role="tablist" aria-label={t('tabs.views')} aria-orientation={isMobile ? 'horizontal' : 'vertical'}>
++        {tools.map((tool) => {
++          const isActive = tool.id === activeTab;
++          return (
++            <button
++              key={tool.id}
++              type="button"
++              role="tab"
++              className="ax-key"
++              title={tool.name}
++              aria-label={tool.name}
++              aria-selected={isActive}
++              tabIndex={isActive ? 0 : -1}
++              disabled={!selectedProject}
++              data-down={(isActive && !isToolHidden && selectedProject !== null) || undefined}
++              onKeyDown={handleToolKeyDown}
++              onClick={() => {
++                setActiveTab(tool.id);
++                setSidebarOpen(false);
++              }}
++            >
++              {tool.icon && <tool.icon aria-hidden />}
++              {tool.plugin && (
++                <PluginIcon pluginName={tool.plugin.name} iconFile={tool.plugin.iconFile} className="ax-plugin-icon" />
++              )}
++              <span>{tool.label}</span>
++            </button>
++          );
++        })}
++      </div>
++      {!isMobile && (
++        <div className="ax-tray ax-rail-end">
++          <button type="button" className="ax-key" onClick={() => openSettings()}>
++            <Settings aria-hidden />
++            <span>{t('sidebar:actions.settings')}</span>
++          </button>
++        </div>
++      )}
++    </nav>
++  );
++}
++
++export default memo(ProjectRail);
+diff --git a/src/modules/project-workspace/ProjectSidebarRegion.tsx b/src/modules/project-workspace/ProjectSidebarRegion.tsx
+index 53a9574..01bd127 100644
+--- a/src/modules/project-workspace/ProjectSidebarRegion.tsx
++++ b/src/modules/project-workspace/ProjectSidebarRegion.tsx
+@@ -1,15 +1,13 @@
+ import { memo, useCallback, useEffect, useRef } from 'react';
+ import type {
+   KeyboardEvent as ReactKeyboardEvent,
+-  MouseEvent as ReactMouseEvent,
+   PointerEvent as ReactPointerEvent,
+-  TouchEvent as ReactTouchEvent,
+ } from 'react';
+ import { useTranslation } from 'react-i18next';
+ 
+ import { useProjectSidebarState } from '@/modules/project-workspace/context/ProjectsStateContext';
++import { useSessionList } from '@/modules/project-workspace/hooks/useSessionList';
+ import { Sidebar } from '@/modules/sidebar';
+-import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
+ import {
+   SIDEBAR_WIDTH_KEYBOARD_STEP,
+   SIDEBAR_WIDTH_MAX,
+@@ -18,33 +16,20 @@ import {
+ } from '@/shared/hooks/useSidebarWidth';
+ import type { ProjectWorkspaceShellProps } from '@/shared/types';
+ 
+-/** Rendered by ProjectWorkspaceShell to host the sidebar module, docked on desktop and as a drawer on mobile. */
++/** Rendered by ProjectWorkspaceShell to host the sidebar module, docked on desktop and as a full screen on a phone. */
+ function ProjectSidebarRegion({
+   isMobile,
+ }: Pick<ProjectWorkspaceShellProps, 'isMobile'>) {
+   const { t } = useTranslation('common');
+-  const { sidebarOpen, setSidebarOpen, sidebarSharedProps } = useProjectSidebarState();
++  const { sidebarSharedProps } = useProjectSidebarState();
+   const { width: sidebarWidth, setWidth: setSidebarWidth, resetWidth: resetSidebarWidth } = useSidebarWidth();
+-  // Hide sidebar leaves a 48px icon rail behind, which sizes itself — the stored
+-  // width and the drag handle only apply while the full sidebar is on screen.
+-  const { sidebarVisible } = useUiPreferences();
+-  const isSidebarResizable = !isMobile && sidebarVisible;
++  const { isShown } = useSessionList(isMobile);
++  const isSidebarResizable = !isMobile && isShown;
+   // Drag origin; null while no resize is in progress.
+   const resizeOriginRef = useRef<{ pointerX: number; width: number } | null>(null);
+   const resizeFrameRef = useRef<number | null>(null);
+   const pendingWidthRef = useRef<number>(sidebarWidth);
+ 
+-  const handleBackdropClick = useCallback((event: ReactMouseEvent<HTMLButtonElement>) => {
+-    event.stopPropagation();
+-    setSidebarOpen(false);
+-  }, [setSidebarOpen]);
+-
+-  const handleBackdropTouch = useCallback((event: ReactTouchEvent<HTMLButtonElement>) => {
+-    event.preventDefault();
+-    event.stopPropagation();
+-    setSidebarOpen(false);
+-  }, [setSidebarOpen]);
+-
+   // Sidebar resizing (desktop only). Pointer capture keeps the drag alive when
+   // the cursor leaves the 4px handle, and the width is only written to storage
+   // once the pointer is released.
+@@ -118,7 +103,7 @@ function ProjectSidebarRegion({
+   if (!isMobile) {
+     return (
+       <div
+-        className="relative h-full flex-shrink-0 border-r border-border/50"
++        className="ax-list relative h-full flex-shrink-0"
+         style={isSidebarResizable ? { width: sidebarWidth } : undefined}
+       >
+         <Sidebar {...sidebarSharedProps} />
+@@ -145,26 +130,8 @@ function ProjectSidebarRegion({
+   }
+ 
+   return (
+-    <div
+-      className={`fixed inset-0 z-50 flex transition-all duration-150 ease-out ${
+-        sidebarOpen ? 'visible opacity-100' : 'invisible opacity-0'
+-      }`}
+-    >
+-      <button
+-        className="fixed inset-0 bg-background/60 backdrop-blur-sm transition-opacity duration-150 ease-out"
+-        onClick={handleBackdropClick}
+-        onTouchStart={handleBackdropTouch}
+-        aria-label={t('versionUpdate.ariaLabels.closeSidebar')}
+-      />
+-      <div
+-        className={`relative h-full w-[85vw] max-w-sm transform border-r border-border/40 bg-card transition-transform duration-150 ease-out sm:w-80 ${
+-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+-        }`}
+-        onClick={(event) => event.stopPropagation()}
+-        onTouchStart={(event) => event.stopPropagation()}
+-      >
+-        <Sidebar {...sidebarSharedProps} />
+-      </div>
++    <div className="ax-list ax-list-screen" data-open={isShown || undefined}>
++      <Sidebar {...sidebarSharedProps} />
+     </div>
+   );
+ }
+diff --git a/src/modules/project-workspace/ProjectWorkspaceShell.tsx b/src/modules/project-workspace/ProjectWorkspaceShell.tsx
+index f039511..6045dca 100644
+--- a/src/modules/project-workspace/ProjectWorkspaceShell.tsx
++++ b/src/modules/project-workspace/ProjectWorkspaceShell.tsx
+@@ -5,9 +5,10 @@ import type { ProjectWorkspaceShellProps } from '@/shared/types';
+ import ProjectCommandPalette from '@/modules/project-workspace/ProjectCommandPalette';
+ import ProjectMainRegion from '@/modules/project-workspace/ProjectMainRegion';
+ import ProjectQuickSettingsRegion from '@/modules/project-workspace/ProjectQuickSettingsRegion';
++import ProjectRail from '@/modules/project-workspace/ProjectRail';
+ import ProjectSidebarRegion from '@/modules/project-workspace/ProjectSidebarRegion';
+ 
+-/** Rendered by ProjectWorkspaceRoute to lay out the workspace sidebar, main region and global overlays. */
++/** Rendered by ProjectWorkspaceRoute to lay out the key rail, session list, main region and global overlays. */
+ function ProjectWorkspaceShell({
+   isMobile,
+   ws,
+@@ -16,24 +17,31 @@ function ProjectWorkspaceShell({
+ }: ProjectWorkspaceShellProps) {
+   return (
+     <div
+-      className="fixed inset-0 flex bg-background"
++      className="ax-shell fixed inset-0"
++      data-mobile={isMobile || undefined}
+       style={{ bottom: 'var(--keyboard-height, 0px)' }}
+     >
+       <ProjectEffects navigate={navigate} />
+-      <ProjectSidebarRegion isMobile={isMobile} />
++      {!isMobile && <ProjectRail isMobile={false} />}
+ 
+-      <div className="flex min-w-0 flex-1 flex-col">
+-        <ProjectMainRegion
+-          isMobile={isMobile}
+-          ws={ws}
+-          sendMessage={sendMessage}
+-          navigate={navigate}
+-        />
++      <div className="ax-stage">
++        <ProjectSidebarRegion isMobile={isMobile} />
++
++        <div className="ax-main">
++          <ProjectMainRegion
++            isMobile={isMobile}
++            ws={ws}
++            sendMessage={sendMessage}
++            navigate={navigate}
++          />
++        </div>
++
++        {/* Last child on purpose: when pinned it docks to the right of the main region. */}
++        <ProjectQuickSettingsRegion />
+       </div>
+ 
+       <ProjectCommandPalette />
+-      {/* Last flex child on purpose: when pinned it docks to the right of the main region. */}
+-      <ProjectQuickSettingsRegion />
++      {isMobile && <ProjectRail isMobile />}
+     </div>
+   );
+ }
+diff --git a/src/modules/project-workspace/WorkspaceConnectionStatus.tsx b/src/modules/project-workspace/WorkspaceConnectionStatus.tsx
+index 7fc58f6..fc1247e 100644
+--- a/src/modules/project-workspace/WorkspaceConnectionStatus.tsx
++++ b/src/modules/project-workspace/WorkspaceConnectionStatus.tsx
+@@ -26,15 +26,13 @@ export default function WorkspaceConnectionStatus() {
+       </div>
+       {isDisconnected && (
+         // Hidden from screen readers, which get the live region above instead.
+-        // Between sm and xl the title box is capped at a third of a narrow
+-        // header, so the pill drops its label there and keeps the tooltip.
+         <span
+           aria-hidden="true"
+           title={description}
+-          className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300"
++          className="ax-lcd-alert"
+         >
+           <WifiOff className="h-3.5 w-3.5 flex-shrink-0" />
+-          <span className="sm:hidden xl:inline">{t('status.reconnecting')}</span>
++          <span>{t('status.reconnecting')}</span>
+         </span>
+       )}
+     </>
+diff --git a/src/modules/project-workspace/WorkspaceHeader.tsx b/src/modules/project-workspace/WorkspaceHeader.tsx
+index a73c95b..065f3db 100644
+--- a/src/modules/project-workspace/WorkspaceHeader.tsx
++++ b/src/modules/project-workspace/WorkspaceHeader.tsx
+@@ -1,162 +1,64 @@
+-import { ChevronLeft, ChevronRight } from 'lucide-react';
+-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
++import { Plus, SlidersHorizontal } from 'lucide-react';
+ import { useTranslation } from 'react-i18next';
+ 
++import { toggleQuickSettings } from '@/modules/quick-settings-panel';
+ import type { AppTab, Project, ProjectSession } from '@/shared/types';
+-import { cn } from '@/shared/utils';
+-import MobileMenuButton from '@/modules/project-workspace/MobileMenuButton';
+ import WorkspaceConnectionStatus from '@/modules/project-workspace/WorkspaceConnectionStatus';
+-import WorkspaceTabs from '@/modules/project-workspace/WorkspaceTabs';
+ import WorkspaceTitle from '@/modules/project-workspace/WorkspaceTitle';
+ 
+ type WorkspaceHeaderProps = {
+   activeTab: AppTab;
+-  setActiveTab: Dispatch<SetStateAction<AppTab>>;
+   selectedProject: Project;
+   selectedSession: ProjectSession | null;
+   shouldShowTasksTab: boolean;
+-  shouldShowBrowserTab: boolean;
+-  isMobile: boolean;
+-  onMenuClick: () => void;
++  /** An agent is working in the open session: the level meter moves. */
++  isWorking?: boolean;
++  onNewSession: (project: Project) => void;
+   /** Persists a new title for a session; resolves false when the backend refuses it. */
+   onRenameSession: (sessionId: string, summary: string) => Promise<boolean>;
+ };
+ 
+-/** Rendered by WorkspaceMain to show the workspace title and chat connection status alongside the scrollable tab bar. */
++/** Rendered by WorkspaceMain as the display above the workspace: what is open, whether it is working and the connection. */
+ export default function WorkspaceHeader({
+   activeTab,
+-  setActiveTab,
+   selectedProject,
+   selectedSession,
+   shouldShowTasksTab,
+-  shouldShowBrowserTab,
+-  isMobile,
+-  onMenuClick,
++  isWorking = false,
++  onNewSession,
+   onRenameSession,
+ }: WorkspaceHeaderProps) {
+-  const { t } = useTranslation();
+-  const scrollRef = useRef<HTMLDivElement>(null);
+-  const [canScrollLeft, setCanScrollLeft] = useState(false);
+-  const [canScrollRight, setCanScrollRight] = useState(false);
+-  const hasOverflow = canScrollLeft || canScrollRight;
+-
+-  const updateScrollState = useCallback(() => {
+-    const el = scrollRef.current;
+-    if (!el) return;
+-    setCanScrollLeft(el.scrollLeft > 2);
+-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 2);
+-  }, []);
+-
+-  useEffect(() => {
+-    const el = scrollRef.current;
+-    if (!el) return;
+-    updateScrollState();
+-
+-    const observer = new ResizeObserver(updateScrollState);
+-    observer.observe(el);
+-    if (el.firstElementChild) observer.observe(el.firstElementChild);
+-
+-    return () => observer.disconnect();
+-  }, [updateScrollState]);
+-
+-  useEffect(() => {
+-    const el = scrollRef.current;
+-    if (!el) return;
+-
+-    const handleWheel = (event: WheelEvent) => {
+-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+-
+-      const maxScrollLeft = el.scrollWidth - el.clientWidth;
+-      const canMove = event.deltaY < 0 ? el.scrollLeft > 0 : el.scrollLeft < maxScrollLeft;
+-      if (!canMove) return;
+-
+-      event.preventDefault();
+-      const lineMultiplier = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 20 : 1;
+-      el.scrollBy({ left: event.deltaY * lineMultiplier, behavior: 'auto' });
+-    };
+-
+-    el.addEventListener('wheel', handleWheel, { passive: false });
+-    return () => el.removeEventListener('wheel', handleWheel);
+-  }, []);
+-
+-  useEffect(() => {
+-    const frame = window.requestAnimationFrame(() => {
+-      const activeTabElement = scrollRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+-      activeTabElement?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+-      updateScrollState();
+-    });
+-
+-    return () => window.cancelAnimationFrame(frame);
+-  }, [activeTab, updateScrollState]);
+-
+-  const scrollTabs = (direction: -1 | 1) => {
+-    const el = scrollRef.current;
+-    if (!el) return;
+-    el.scrollBy({ left: direction * Math.max(180, el.clientWidth * 0.65), behavior: 'smooth' });
+-  };
++  const { t } = useTranslation(['common', 'settings']);
+ 
+   return (
+-    <header className="pwa-header-safe flex-shrink-0 border-b border-border/60 bg-background/95 px-3 py-1.5 backdrop-blur-sm sm:px-4 sm:py-2">
+-      <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+-        <div className="flex min-w-0 items-center gap-2 sm:max-w-[min(34%,24rem)] sm:flex-[1_1_18rem]">
+-          {isMobile && <MobileMenuButton onMenuClick={onMenuClick} />}
+-          <WorkspaceTitle
+-            activeTab={activeTab}
+-            selectedProject={selectedProject}
+-            selectedSession={selectedSession}
+-            shouldShowTasksTab={shouldShowTasksTab}
+-            onRenameSession={onRenameSession}
+-          />
+-          <WorkspaceConnectionStatus />
+-        </div>
+-
+-        <div className="-mx-3 min-w-0 sm:mx-0 sm:flex-1">
+-          <div className="relative ml-auto w-fit max-w-full">
+-            {canScrollLeft && (
+-              <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-background via-background/90 to-transparent" />
+-            )}
+-            <div
+-              ref={scrollRef}
+-              onScroll={updateScrollState}
+-              className={cn(
+-                'scrollbar-hide max-w-full scroll-smooth overflow-x-auto overscroll-x-contain px-3 [-webkit-overflow-scrolling:touch]',
+-                hasOverflow ? 'sm:px-9' : 'sm:pl-3 sm:pr-0',
+-              )}
+-            >
+-              <WorkspaceTabs
+-                activeTab={activeTab}
+-                setActiveTab={setActiveTab}
+-                shouldShowTasksTab={shouldShowTasksTab}
+-                shouldShowBrowserTab={shouldShowBrowserTab}
+-              />
+-            </div>
+-            {canScrollRight && (
+-              <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-background via-background/90 to-transparent" />
+-            )}
+-
+-            {canScrollLeft && (
+-              <button
+-                type="button"
+-                onClick={() => scrollTabs(-1)}
+-                aria-label={t('navigation.scrollTabsLeft', { defaultValue: 'Scroll tabs left' })}
+-                className="absolute left-1 top-1/2 z-20 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md border border-border/70 bg-background/95 text-muted-foreground shadow-sm outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/60 sm:flex"
+-              >
+-                <ChevronLeft className="h-4 w-4" />
+-              </button>
+-            )}
+-            {canScrollRight && (
+-              <button
+-                type="button"
+-                onClick={() => scrollTabs(1)}
+-                aria-label={t('navigation.scrollTabsRight', { defaultValue: 'Scroll tabs right' })}
+-                className="absolute right-1 top-1/2 z-20 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md border border-border/70 bg-background/95 text-muted-foreground shadow-sm outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/60 sm:flex"
+-              >
+-                <ChevronRight className="h-4 w-4" />
+-              </button>
+-            )}
+-          </div>
+-        </div>
+-      </div>
++    <header className="ax-lcd pwa-header-safe">
++      <WorkspaceTitle
++        activeTab={activeTab}
++        selectedProject={selectedProject}
++        selectedSession={selectedSession}
++        shouldShowTasksTab={shouldShowTasksTab}
++        onRenameSession={onRenameSession}
++      />
++      <WorkspaceConnectionStatus />
++      <span className="ax-meter" data-on={isWorking || undefined} aria-hidden="true" />
++      <button
++        type="button"
++        className="ax-lcd-key"
++        title={t('mainContent.newSession')}
++        aria-label={t('mainContent.newSession')}
++        onClick={() => onNewSession(selectedProject)}
++      >
++        <Plus aria-hidden />
++      </button>
++      <button
++        type="button"
++        className="ax-lcd-key"
++        title={t('settings:quickSettings.dragHandle.openPanel')}
++        aria-label={t('settings:quickSettings.dragHandle.openPanel')}
++        onClick={toggleQuickSettings}
++      >
++        <SlidersHorizontal aria-hidden />
++      </button>
+     </header>
+   );
+ }
+diff --git a/src/modules/project-workspace/WorkspaceMain.tsx b/src/modules/project-workspace/WorkspaceMain.tsx
+index 5a55236..2f4695e 100644
+--- a/src/modules/project-workspace/WorkspaceMain.tsx
++++ b/src/modules/project-workspace/WorkspaceMain.tsx
+@@ -9,6 +9,7 @@ import { BrowserUsePanel, useBrowserUseEnabled } from '@/modules/browser-use';
+ import { usePaletteOpsRegister } from '@/modules/command-palette';
+ import { TaskMasterPanel, useTaskMasterProjectSync, useTasksSettings } from '@/modules/task-master';
+ import type { AppTab, DirectoryRevealRequest, Project, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
++import { useBusySessionIdSet } from '@/shared/context/SessionProtectionContext';
+ import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
+ import { useFileOpenResolver } from '@/modules/project-workspace/hooks/useFileOpenResolver';
+ import { EditorSidebar, useEditorSidebar } from '@/modules/code-editor';
+@@ -26,7 +27,6 @@ type WorkspaceMainProps = {
+   ws: WebSocket | null;
+   sendMessage: (message: unknown) => void;
+   isMobile: boolean;
+-  onMenuClick: () => void;
+   isLoading: boolean;
+   onNavigateToSession: (targetSessionId: string, options?: SessionNavigationOptions) => void;
+   /** Opens a blank new session in a project — used by the chat to take a quote into one. */
+@@ -53,7 +53,6 @@ function WorkspaceMain({
+   ws,
+   sendMessage,
+   isMobile,
+-  onMenuClick,
+   isLoading,
+   onNavigateToSession,
+   onNewSession,
+@@ -70,6 +69,7 @@ function WorkspaceMain({
+ 
+   const { tasksEnabled, isTaskMasterInstalled } = useTasksSettings();
+   const browserUseEnabled = useBrowserUseEnabled();
++  const busySessionIds = useBusySessionIdSet();
+ 
+   useTaskMasterProjectSync(selectedProject);
+   // The folder an in-chat `path/` reference asked to reveal. Held as an object
+@@ -140,24 +140,22 @@ function WorkspaceMain({
+   usePaletteOpsRegister({ openFile, openFileInEditor, openDirectory });
+ 
+   if (isLoading) {
+-    return <WorkspaceStateView mode="loading" isMobile={isMobile} onMenuClick={onMenuClick} />;
++    return <WorkspaceStateView mode="loading" />;
+   }
+ 
+   if (!selectedProject) {
+-    return <WorkspaceStateView mode="empty" isMobile={isMobile} onMenuClick={onMenuClick} />;
++    return <WorkspaceStateView mode="empty" />;
+   }
+ 
+   return (
+     <div className="flex h-full flex-col">
+       <WorkspaceHeader
+         activeTab={activeTab}
+-        setActiveTab={setActiveTab}
+         selectedProject={selectedProject}
+         selectedSession={selectedSession}
+         shouldShowTasksTab={shouldShowTasksTab}
+-        shouldShowBrowserTab={shouldShowBrowserTab}
+-        isMobile={isMobile}
+-        onMenuClick={onMenuClick}
++        isWorking={Boolean(selectedSession && busySessionIds.has(selectedSession.id))}
++        onNewSession={onNewSession}
+         onRenameSession={onRenameSession}
+       />
+ 
+diff --git a/src/modules/project-workspace/WorkspaceStateView.tsx b/src/modules/project-workspace/WorkspaceStateView.tsx
+index f73846f..a5995d3 100644
+--- a/src/modules/project-workspace/WorkspaceStateView.tsx
++++ b/src/modules/project-workspace/WorkspaceStateView.tsx
+@@ -1,59 +1,27 @@
+-import { Folder } from 'lucide-react';
+ import { useTranslation } from 'react-i18next';
+ 
+-import MobileMenuButton from '@/modules/project-workspace/MobileMenuButton';
++import { AuxMark } from '@/shared/ui';
+ 
+ type WorkspaceStateViewProps = {
+   mode: 'loading' | 'empty';
+-  isMobile: boolean;
+-  onMenuClick: () => void;
+ };
+ 
+ /** Rendered by WorkspaceMain instead of the workspace while projects load or when none is selected. */
+-export default function WorkspaceStateView({ mode, isMobile, onMenuClick }: WorkspaceStateViewProps) {
++export default function WorkspaceStateView({ mode }: WorkspaceStateViewProps) {
+   const { t } = useTranslation();
+ 
+-  const isLoading = mode === 'loading';
+-
+   return (
+-    <div className="flex h-full flex-col">
+-      {isMobile && (
+-        <div className="pwa-header-safe flex-shrink-0 border-b border-border/50 bg-background/80 p-2 backdrop-blur-sm sm:p-3">
+-          <MobileMenuButton onMenuClick={onMenuClick} compact />
+-        </div>
+-      )}
+-
+-      {isLoading ? (
+-        <div className="flex flex-1 items-center justify-center">
+-          <div className="text-center text-muted-foreground">
+-            <div className="mx-auto mb-4 h-10 w-10">
+-              <div
+-                className="h-full w-full rounded-full border-[3px] border-muted border-t-primary"
+-                style={{
+-                  animation: 'spin 1s linear infinite',
+-                  WebkitAnimation: 'spin 1s linear infinite',
+-                  MozAnimation: 'spin 1s linear infinite',
+-                }}
+-              />
+-            </div>
+-            <h2 className="mb-1 text-lg font-semibold text-foreground">{t('mainContent.loading')}</h2>
+-            <p className="text-sm">{t('mainContent.settingUpWorkspace')}</p>
+-          </div>
++    <div className="ax-idle">
++      <AuxMark className="ax-idle-mark" />
++      {mode === 'loading' ? (
++        <div role="status">
++          <span className="ax-meter" data-on aria-hidden="true" />
++          <h2>{t('mainContent.loading')}</h2>
+         </div>
+       ) : (
+-        <div className="flex flex-1 items-center justify-center">
+-          <div className="mx-auto max-w-md px-6 text-center">
+-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/50">
+-              <Folder className="h-7 w-7 text-muted-foreground" />
+-            </div>
+-            <h2 className="mb-2 text-xl font-semibold text-foreground">{t('mainContent.chooseProject')}</h2>
+-            <p className="mb-5 text-sm leading-relaxed text-muted-foreground">{t('mainContent.selectProjectDescription')}</p>
+-            <div className="rounded-xl border border-primary/10 bg-primary/5 p-3.5">
+-              <p className="text-sm text-primary">
+-                <strong>{t('mainContent.tip')}:</strong> {isMobile ? t('mainContent.createProjectMobile') : t('mainContent.createProjectDesktop')}
+-              </p>
+-            </div>
+-          </div>
++        <div>
++          <h2>{t('mainContent.chooseProject')}</h2>
++          <p>{t('mainContent.selectProjectDescription')}</p>
+         </div>
+       )}
+     </div>
+diff --git a/src/modules/project-workspace/WorkspaceTabs.tsx b/src/modules/project-workspace/WorkspaceTabs.tsx
+deleted file mode 100644
+index d0f6f7a..0000000
+--- a/src/modules/project-workspace/WorkspaceTabs.tsx
++++ /dev/null
+@@ -1,148 +0,0 @@
+-import { MessageSquare, Terminal, Folder, GitBranch, ClipboardCheck, MonitorPlay, type LucideIcon } from 'lucide-react';
+-import { Fragment } from 'react';
+-import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
+-import { useTranslation } from 'react-i18next';
+-
+-import { Tooltip, PillBar, Pill } from '@/shared/ui';
+-import type { AppTab } from '@/shared/types';
+-import { getLocalizedPluginText } from '@/shared/utils';
+-import { usePlugins, PluginIcon } from '@/modules/plugins';
+-
+-type WorkspaceTabsProps = {
+-  activeTab: AppTab;
+-  setActiveTab: Dispatch<SetStateAction<AppTab>>;
+-  shouldShowTasksTab: boolean;
+-  shouldShowBrowserTab: boolean;
+-};
+-
+-type BuiltInTab = {
+-  kind: 'builtin';
+-  id: AppTab;
+-  labelKey: string;
+-  icon: LucideIcon;
+-};
+-
+-type PluginTab = {
+-  kind: 'plugin';
+-  id: AppTab;
+-  label: string;
+-  pluginName: string;
+-  iconFile: string;
+-};
+-
+-type TabDefinition = BuiltInTab | PluginTab;
+-
+-const BASE_TABS: BuiltInTab[] = [
+-  { kind: 'builtin', id: 'chat',  labelKey: 'tabs.chat',  icon: MessageSquare },
+-  { kind: 'builtin', id: 'shell', labelKey: 'tabs.shell', icon: Terminal },
+-  { kind: 'builtin', id: 'files', labelKey: 'tabs.files', icon: Folder },
+-  { kind: 'builtin', id: 'git',   labelKey: 'tabs.git',   icon: GitBranch },
+-];
+-
+-const BROWSER_TAB: BuiltInTab = {
+-  kind: 'builtin',
+-  id: 'browser',
+-  labelKey: 'tabs.browser',
+-  icon: MonitorPlay,
+-};
+-
+-const TASKS_TAB: BuiltInTab = {
+-  kind: 'builtin',
+-  id: 'tasks',
+-  labelKey: 'tabs.tasks',
+-  icon: ClipboardCheck,
+-};
+-
+-/** Rendered by WorkspaceHeader to show the built-in workspace tabs plus any enabled plugin tabs. */
+-export default function WorkspaceTabs({
+-  activeTab,
+-  setActiveTab,
+-  shouldShowTasksTab,
+-  shouldShowBrowserTab,
+-}: WorkspaceTabsProps) {
+-  const { t, i18n } = useTranslation(['common', 'settings']);
+-  const { plugins } = usePlugins();
+-
+-  const builtInTabs: BuiltInTab[] = [
+-    ...BASE_TABS,
+-    ...(shouldShowBrowserTab ? [BROWSER_TAB] : []),
+-    ...(shouldShowTasksTab ? [TASKS_TAB] : []),
+-  ];
+-
+-  const pluginTabs: PluginTab[] = plugins
+-    .filter((p) => p.enabled)
+-    .map((p) => ({
+-      kind: 'plugin',
+-      id: `plugin:${p.name}` as AppTab,
+-      label: getLocalizedPluginText(p, i18n).name,
+-      pluginName: p.name,
+-      iconFile: p.icon,
+-    }));
+-
+-  const tabs: TabDefinition[] = [...builtInTabs, ...pluginTabs];
+-
+-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+-    const tabList = event.currentTarget.closest('[role="tablist"]');
+-    if (!tabList) return;
+-
+-    const tabButtons = Array.from(tabList.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+-    const currentIndex = tabButtons.indexOf(event.currentTarget);
+-    let nextIndex: number;
+-
+-    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabButtons.length;
+-    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabButtons.length) % tabButtons.length;
+-    else if (event.key === 'Home') nextIndex = 0;
+-    else if (event.key === 'End') nextIndex = tabButtons.length - 1;
+-    else return;
+-
+-    event.preventDefault();
+-    tabButtons[nextIndex]?.focus();
+-    tabButtons[nextIndex]?.click();
+-  };
+-
+-  return (
+-    <PillBar
+-      role="tablist"
+-      aria-label={t('tabs.views', { defaultValue: 'Workspace views' })}
+-      className="min-w-max border border-border/40 bg-muted/50 shadow-inner shadow-black/[0.025] dark:shadow-black/10"
+-    >
+-      {tabs.map((tab, index) => {
+-        const isActive = tab.id === activeTab;
+-        const displayLabel = tab.kind === 'builtin' ? t(tab.labelKey) : tab.label;
+-
+-        return (
+-          <Fragment key={`${tab.id}-${index}`}>
+-            {index === builtInTabs.length && pluginTabs.length > 0 && (
+-              <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
+-            )}
+-            <Tooltip content={displayLabel} position="bottom">
+-              <Pill
+-                role="tab"
+-                aria-label={displayLabel}
+-                aria-selected={isActive}
+-                tabIndex={isActive ? 0 : -1}
+-                isActive={isActive}
+-                onClick={() => setActiveTab(tab.id)}
+-                onKeyDown={handleTabKeyDown}
+-                className="h-8 max-w-44 px-2.5 py-[5px]"
+-              >
+-                {tab.kind === 'builtin' ? (
+-                  <tab.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+-                ) : (
+-                  <PluginIcon
+-                    pluginName={tab.pluginName}
+-                    iconFile={tab.iconFile}
+-                    className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+-                  />
+-                )}
+-                <span className={`${isActive ? 'inline max-w-28' : 'hidden'} truncate sm:max-w-36 lg:inline`}>
+-                  {displayLabel}
+-                </span>
+-              </Pill>
+-            </Tooltip>
+-          </Fragment>
+-        );
+-      })}
+-    </PillBar>
+-  );
+-}
+diff --git a/src/modules/project-workspace/WorkspaceTitle.tsx b/src/modules/project-workspace/WorkspaceTitle.tsx
+index f00924e..800ae63 100644
+--- a/src/modules/project-workspace/WorkspaceTitle.tsx
++++ b/src/modules/project-workspace/WorkspaceTitle.tsx
+@@ -102,30 +102,30 @@ export default function WorkspaceTitle({
+                 aria-label={t('mainContent.renameSessionLabel')}
+                 // Blur cancels, so a touch keyboard needs a key that commits.
+                 enterKeyHint="done"
+-                className="w-full max-w-md rounded border border-border bg-background px-1.5 py-0.5 text-sm font-semibold leading-tight text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
++                className="ax-lcd-title ax-lcd-input"
+               />
+             ) : (
+               <h2
+                 title={t('mainContent.renameSessionHint', { title: sessionTitle })}
+                 onDoubleClick={startRenaming}
+-                className="cursor-text truncate text-sm font-semibold leading-tight text-foreground"
++                className="ax-lcd-title cursor-text"
+               >
+                 {sessionTitle}
+               </h2>
+             )}
+-            <div className="truncate text-[11px] leading-tight text-muted-foreground">{selectedProject.displayName}</div>
++            <div className="ax-lcd-sub">{selectedProject.displayName}</div>
+           </div>
+         ) : showChatNewSession ? (
+           <div className="min-w-0">
+-            <h2 className="truncate text-base font-semibold leading-tight text-foreground">{t('mainContent.newSession')}</h2>
+-            <div className="truncate text-xs leading-tight text-muted-foreground">{selectedProject.displayName}</div>
++            <h2 className="ax-lcd-title">{t('mainContent.newSession')}</h2>
++            <div className="ax-lcd-sub">{selectedProject.displayName}</div>
+           </div>
+         ) : (
+           <div className="min-w-0">
+-            <h2 className="truncate text-sm font-semibold leading-tight text-foreground">
++            <h2 className="ax-lcd-title">
+               {getTabTitle(activeTab, shouldShowTasksTab, t, pluginDisplayName)}
+             </h2>
+-            <div className="truncate text-[11px] leading-tight text-muted-foreground">{selectedProject.displayName}</div>
++            <div className="ax-lcd-sub">{selectedProject.displayName}</div>
+           </div>
+         )}
+       </div>
+diff --git a/src/modules/project-workspace/hooks/useMobileMenuHandlers.ts b/src/modules/project-workspace/hooks/useMobileMenuHandlers.ts
+deleted file mode 100644
+index d9472b5..0000000
+--- a/src/modules/project-workspace/hooks/useMobileMenuHandlers.ts
++++ /dev/null
+@@ -1,50 +0,0 @@
+-import { useCallback, useRef } from 'react';
+-import type { MouseEvent, TouchEvent } from 'react';
+-
+-type MenuEvent = MouseEvent<HTMLButtonElement> | TouchEvent<HTMLButtonElement>;
+-
+-export function useMobileMenuHandlers(onMenuClick: () => void) {
+-  const suppressNextMenuClickRef = useRef(false);
+-
+-  const openMobileMenu = useCallback(
+-    (event?: MenuEvent) => {
+-      if (event) {
+-        event.preventDefault();
+-        event.stopPropagation();
+-      }
+-
+-      onMenuClick();
+-    },
+-    [onMenuClick],
+-  );
+-
+-  const handleMobileMenuTouchEnd = useCallback(
+-    (event: TouchEvent<HTMLButtonElement>) => {
+-      suppressNextMenuClickRef.current = true;
+-      openMobileMenu(event);
+-
+-      window.setTimeout(() => {
+-        suppressNextMenuClickRef.current = false;
+-      }, 350);
+-    },
+-    [openMobileMenu],
+-  );
+-
+-  const handleMobileMenuClick = useCallback(
+-    (event: MouseEvent<HTMLButtonElement>) => {
+-      if (suppressNextMenuClickRef.current) {
+-        event.preventDefault();
+-        event.stopPropagation();
+-        return;
+-      }
+-
+-      openMobileMenu(event);
+-    },
+-    [openMobileMenu],
+-  );
+-
+-  return {
+-    handleMobileMenuClick,
+-    handleMobileMenuTouchEnd,
+-  };
+-}
+diff --git a/src/modules/project-workspace/hooks/useSessionList.ts b/src/modules/project-workspace/hooks/useSessionList.ts
+new file mode 100644
+index 0000000..98b8d98
+--- /dev/null
++++ b/src/modules/project-workspace/hooks/useSessionList.ts
+@@ -0,0 +1,24 @@
++import { useCallback } from 'react';
++
++import { useProjectMainState, useProjectSidebarState } from '@/modules/project-workspace/context/ProjectsStateContext';
++import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
++
++/**
++ * Used by ProjectRail and ProjectSidebarRegion to agree on whether the session list shows. On a phone it is a
++ * full screen, and the first one: without an open project there is nothing else to look at.
++ */
++export function useSessionList(isMobile: boolean) {
++  const { sidebarOpen, setSidebarOpen } = useProjectSidebarState();
++  const { selectedProject, isLoadingProjects } = useProjectMainState();
++  const { sidebarVisible } = useUiPreferences();
++  const setPreference = useSetUiPreference();
++
++  const isShown = isMobile ? sidebarOpen || (!selectedProject && !isLoadingProjects) : sidebarVisible;
++
++  const toggle = useCallback(() => {
++    if (isMobile) setSidebarOpen(!isShown);
++    else setPreference('sidebarVisible', !isShown);
++  }, [isMobile, isShown, setPreference, setSidebarOpen]);
++
++  return { isShown, toggle };
++}
+diff --git a/src/modules/project-workspace/hooks/useVisualViewportKeyboardOffset.ts b/src/modules/project-workspace/hooks/useVisualViewportKeyboardOffset.ts
+index 931399b..b29917f 100644
+--- a/src/modules/project-workspace/hooks/useVisualViewportKeyboardOffset.ts
++++ b/src/modules/project-workspace/hooks/useVisualViewportKeyboardOffset.ts
+@@ -53,6 +53,8 @@ export function useVisualViewportKeyboardOffset() {
+         ? Math.max(0, window.innerHeight - visualViewport.height)
+         : 0;
+       document.documentElement.style.setProperty('--keyboard-height', `${keyboardHeight}px`);
++      // The dock steps aside while typing (theme.css).
++      document.documentElement.classList.toggle('keyboard-open', keyboardHeight > 0);
+ 
+       // iOS Safari does not always report the keyboard going away: sending a
+       // message hides it without a visualViewport resize, and a field that is
+diff --git a/src/modules/project-workspace/hooks/useWorkspaceTools.ts b/src/modules/project-workspace/hooks/useWorkspaceTools.ts
+new file mode 100644
+index 0000000..729c3fd
+--- /dev/null
++++ b/src/modules/project-workspace/hooks/useWorkspaceTools.ts
+@@ -0,0 +1,50 @@
++import { ClipboardCheck, Folder, GitBranch, MessageSquare, MonitorPlay, Terminal, type LucideIcon } from 'lucide-react';
++import { useTranslation } from 'react-i18next';
++
++import { useBrowserUseEnabled } from '@/modules/browser-use';
++import { usePlugins } from '@/modules/plugins';
++import { useTasksSettings } from '@/modules/task-master';
++import type { AppTab } from '@/shared/types';
++import { getLocalizedPluginText } from '@/shared/utils';
++
++type WorkspaceTool = {
++  id: AppTab;
++  /** Full name, for screen readers and the tooltip. */
++  name: string;
++  /** What fits under a key. */
++  label: string;
++  icon?: LucideIcon;
++  plugin?: { name: string; iconFile: string };
++};
++
++/** Used by ProjectRail to list the tools the workspace can show: the built-in ones, then enabled plugins. */
++export function useWorkspaceTools(): WorkspaceTool[] {
++  const { t, i18n } = useTranslation(['common', 'settings']);
++  const { plugins } = usePlugins();
++  const { tasksEnabled, isTaskMasterInstalled } = useTasksSettings();
++  const isBrowserEnabled = useBrowserUseEnabled();
++
++  const builtIn = (id: AppTab, icon: LucideIcon, label?: string): WorkspaceTool => {
++    const name = t(`tabs.${id}`);
++    return { id, name, label: label ?? name, icon };
++  };
++
++  return [
++    builtIn('chat', MessageSquare),
++    builtIn('shell', Terminal),
++    builtIn('files', Folder),
++    // "Source Control" does not fit under a key.
++    builtIn('git', GitBranch, 'Git'),
++    ...(isBrowserEnabled ? [builtIn('browser', MonitorPlay)] : []),
++    ...(tasksEnabled && isTaskMasterInstalled ? [builtIn('tasks', ClipboardCheck)] : []),
++    ...plugins.filter((plugin) => plugin.enabled).map((plugin) => {
++      const { name } = getLocalizedPluginText(plugin, i18n);
++      return {
++        id: `plugin:${plugin.name}` as AppTab,
++        name,
++        label: name,
++        plugin: { name: plugin.name, iconFile: plugin.icon },
++      };
++    }),
++  ];
++}
+diff --git a/src/modules/project-workspace/tests/workspaceConnectionIndicator.test.tsx b/src/modules/project-workspace/tests/workspaceConnectionIndicator.test.tsx
+index 37a93c2..fcebbd3 100644
+--- a/src/modules/project-workspace/tests/workspaceConnectionIndicator.test.tsx
++++ b/src/modules/project-workspace/tests/workspaceConnectionIndicator.test.tsx
+@@ -78,13 +78,10 @@ const header = (activeTab: AppTab) => (
+   <WebSocketProvider>
+     <WorkspaceHeader
+       activeTab={activeTab}
+-      setActiveTab={() => undefined}
+       selectedProject={PROJECT}
+       selectedSession={null}
+       shouldShowTasksTab={false}
+-      shouldShowBrowserTab={false}
+-      isMobile={false}
+-      onMenuClick={() => undefined}
++      onNewSession={() => undefined}
+       onRenameSession={async () => true}
+     />
+   </WebSocketProvider>
+diff --git a/src/modules/quick-settings-panel/QuickSettingsHandle.tsx b/src/modules/quick-settings-panel/QuickSettingsHandle.tsx
+deleted file mode 100644
+index 3e78576..0000000
+--- a/src/modules/quick-settings-panel/QuickSettingsHandle.tsx
++++ /dev/null
+@@ -1,76 +0,0 @@
+-import type {
+-  MouseEvent as ReactMouseEvent,
+-  TouchEvent as ReactTouchEvent,
+-} from 'react';
+-import {
+-  ChevronLeft,
+-  ChevronRight,
+-  GripVertical,
+-} from 'lucide-react';
+-import { useTranslation } from 'react-i18next';
+-
+-import type { QuickSettingsHandleStyle } from '@/shared/types';
+-
+-type QuickSettingsHandleProps = {
+-  isOpen: boolean;
+-  isDragging: boolean;
+-  style: QuickSettingsHandleStyle;
+-  onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+-  onMouseDown: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+-  onTouchStart: (event: ReactTouchEvent<HTMLButtonElement>) => void;
+-};
+-
+-/** Rendered by QuickSettingsPanelView as the draggable edge handle that opens and closes the drawer. */
+-export default function QuickSettingsHandle({
+-  isOpen,
+-  isDragging,
+-  style,
+-  onClick,
+-  onMouseDown,
+-  onTouchStart,
+-}: QuickSettingsHandleProps) {
+-  const { t } = useTranslation('settings');
+-
+-  const placementClass = isOpen ? 'right-64' : 'right-0';
+-  const borderClass = isDragging
+-    ? 'border-blue-500 dark:border-blue-400'
+-    : 'border-gray-200 dark:border-gray-700';
+-  const transitionClass = isDragging
+-    ? ''
+-    : 'transition-all duration-150 ease-out';
+-  const cursorClass = isDragging ? 'cursor-grabbing' : 'cursor-pointer';
+-  const ariaLabel = isDragging
+-    ? t('quickSettings.dragHandle.dragging')
+-    : isOpen
+-      ? t('quickSettings.dragHandle.closePanel')
+-      : t('quickSettings.dragHandle.openPanel');
+-  const title = isDragging
+-    ? t('quickSettings.dragHandle.draggingStatus')
+-    : t('quickSettings.dragHandle.toggleAndMove');
+-
+-  return (
+-    <button
+-      type="button"
+-      onClick={onClick}
+-      onMouseDown={onMouseDown}
+-      onTouchStart={onTouchStart}
+-      className={`fixed ${placementClass} z-50 ${transitionClass} border bg-white dark:bg-gray-800 ${borderClass} rounded-l-md p-2 shadow-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 ${cursorClass} touch-none`}
+-      style={{
+-        ...style,
+-        touchAction: 'none',
+-        WebkitTouchCallout: 'none',
+-        WebkitUserSelect: 'none',
+-      }}
+-      aria-label={ariaLabel}
+-      title={title}
+-    >
+-      {isDragging ? (
+-        <GripVertical className="h-5 w-5 text-blue-500 dark:text-blue-400" />
+-      ) : isOpen ? (
+-        <ChevronRight className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+-      ) : (
+-        <ChevronLeft className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+-      )}
+-    </button>
+-  );
+-}
+diff --git a/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx b/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx
+index 7eed559..aac8aa6 100644
+--- a/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx
++++ b/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx
+@@ -1,12 +1,10 @@
+ import { memo, useCallback, useEffect, useMemo } from 'react';
+-import type { MouseEvent as ReactMouseEvent } from 'react';
+ 
+ import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
+ import { useProjectSlashCommands } from '@/shared/hooks/useProjectSlashCommands';
+ import { useSelectedProvider } from '@/shared/hooks/useSelectedProvider';
+ import { useUiPreferences, useSetUiPreference } from '@/shared/context/UiPreferencesContext';
+ import { useTheme } from '@/shared/context/ThemeContext';
+-import { useQuickSettingsDrag } from '@/modules/quick-settings-panel/hooks/useQuickSettingsDrag';
+ import { useQuickSettingsPanelState } from '@/modules/quick-settings-panel/hooks/useQuickSettingsPanelState';
+ import type {
+   PreferenceToggleKey,
+@@ -17,10 +15,16 @@ import type {
+ import { getQuickSettingsTabId, getQuickSettingsTabPanelId } from '@/shared/utils';
+ import QuickSettingsCommandsTab from '@/modules/quick-settings-panel/QuickSettingsCommandsTab';
+ import QuickSettingsContent from '@/modules/quick-settings-panel/QuickSettingsContent';
+-import QuickSettingsHandle from '@/modules/quick-settings-panel/QuickSettingsHandle';
+ import QuickSettingsPanelHeader from '@/modules/quick-settings-panel/QuickSettingsPanelHeader';
+ import QuickSettingsTabs from '@/modules/quick-settings-panel/QuickSettingsTabs';
+ 
++const TOGGLE_EVENT = 'quick-settings:toggle';
++
++/** Opens or closes the panel from anywhere; the workspace display has the button for it. */
++export function toggleQuickSettings() {
++  window.dispatchEvent(new Event(TOGGLE_EVENT));
++}
++
+ type QuickSettingsPanelViewProps = {
+   selectedProject: Project | null;
+   // Receives a command picked on the Commands tab; the caller decides where
+@@ -54,13 +58,6 @@ function QuickSettingsPanelView({ selectedProject, onInsertCommand }: QuickSetti
+     // for a second request while the Commands tab is actually showing.
+     enabled: isOpen && activeTab === 'commands',
+   });
+-  const {
+-    isDragging,
+-    handleStyle,
+-    startDrag,
+-    consumeSuppressedClick,
+-  } = useQuickSettingsDrag({ isMobile });
+-
+   const quickSettingsPreferences = useMemo<QuickSettingsPreferences>(() => ({
+     showRawParameters: preferences.showRawParameters,
+     showThinking: preferences.showThinking,
+@@ -80,18 +77,10 @@ function QuickSettingsPanelView({ selectedProject, onInsertCommand }: QuickSetti
+     [setPreference],
+   );
+ 
+-  const handleToggleFromHandle = useCallback(
+-    (event: ReactMouseEvent<HTMLButtonElement>) => {
+-      // A drag releases a click event as well; this guard prevents accidental toggles.
+-      if (consumeSuppressedClick()) {
+-        event.preventDefault();
+-        return;
+-      }
+-
+-      toggle();
+-    },
+-    [consumeSuppressedClick, toggle],
+-  );
++  useEffect(() => {
++    window.addEventListener(TOGGLE_EVENT, toggle);
++    return () => window.removeEventListener(TOGGLE_EVENT, toggle);
++  }, [toggle]);
+ 
+   const handleInsertCommand = useCallback(
+     (command: SlashCommand) => {
+@@ -166,16 +155,7 @@ function QuickSettingsPanelView({ selectedProject, onInsertCommand }: QuickSetti
+ 
+   return (
+     <>
+-      <QuickSettingsHandle
+-        isOpen={isOpen}
+-        isDragging={isDragging}
+-        style={handleStyle}
+-        onClick={handleToggleFromHandle}
+-        onMouseDown={startDrag}
+-        onTouchStart={startDrag}
+-      />
+-
+-      {/* Docked: a layout column while open, gone while collapsed via the handle (the pin is kept). */}
++      {/* Docked: a layout column while open, gone while collapsed via the display (the pin is kept). */}
+       {isPinned ? (
+         isOpen && (
+           <div className="relative h-full w-64 flex-shrink-0 border-l border-border bg-background">
+diff --git a/src/modules/quick-settings-panel/hooks/useQuickSettingsDrag.ts b/src/modules/quick-settings-panel/hooks/useQuickSettingsDrag.ts
+deleted file mode 100644
+index 1f59a13..0000000
+--- a/src/modules/quick-settings-panel/hooks/useQuickSettingsDrag.ts
++++ /dev/null
+@@ -1,239 +0,0 @@
+-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+-import type { MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from 'react';
+-
+-import type { QuickSettingsHandleStyle } from '@/shared/types';
+-
+-const HANDLE_POSITION_STORAGE_KEY = 'quickSettingsHandlePosition';
+-
+-const DEFAULT_HANDLE_POSITION = 50;
+-const HANDLE_POSITION_MIN = 10;
+-const HANDLE_POSITION_MAX = 90;
+-const DRAG_THRESHOLD_PX = 5;
+-
+-type UseQuickSettingsDragProps = {
+-  isMobile: boolean;
+-};
+-
+-type StartDragEvent = ReactMouseEvent<HTMLButtonElement> | ReactTouchEvent<HTMLButtonElement>;
+-type MoveDragEvent = MouseEvent | TouchEvent;
+-type EventWithClientY = StartDragEvent | MoveDragEvent;
+-
+-const clampPosition = (value: number): number => (
+-  Math.max(HANDLE_POSITION_MIN, Math.min(HANDLE_POSITION_MAX, value))
+-);
+-
+-const readHandlePosition = (): number => {
+-  if (typeof window === 'undefined') {
+-    return DEFAULT_HANDLE_POSITION;
+-  }
+-
+-  const saved = localStorage.getItem(HANDLE_POSITION_STORAGE_KEY);
+-  if (!saved) {
+-    return DEFAULT_HANDLE_POSITION;
+-  }
+-
+-  try {
+-    const parsed = JSON.parse(saved) as { y?: unknown };
+-    if (typeof parsed.y === 'number' && Number.isFinite(parsed.y)) {
+-      return clampPosition(parsed.y);
+-    }
+-  } catch {
+-    localStorage.removeItem(HANDLE_POSITION_STORAGE_KEY);
+-    return DEFAULT_HANDLE_POSITION;
+-  }
+-
+-  return DEFAULT_HANDLE_POSITION;
+-};
+-
+-const isTouchEvent = (event: { type: string }): boolean => event.type.includes('touch');
+-
+-const getClientY = (event: EventWithClientY): number | null => {
+-  if ('touches' in event) {
+-    return event.touches[0]?.clientY ?? null;
+-  }
+-
+-  return 'clientY' in event && typeof event.clientY === 'number'
+-    ? event.clientY
+-    : null;
+-};
+-
+-export function useQuickSettingsDrag({ isMobile }: UseQuickSettingsDragProps) {
+-  const [handlePosition, setHandlePosition] = useState<number>(readHandlePosition);
+-  const [isPointerDown, setIsPointerDown] = useState(false);
+-  const [isDragging, setIsDragging] = useState(false);
+-
+-  const dragStartYRef = useRef<number | null>(null);
+-  const dragStartPositionRef = useRef(DEFAULT_HANDLE_POSITION);
+-  const didDragRef = useRef(false);
+-  const suppressNextClickRef = useRef(false);
+-  const bodyStylesAppliedRef = useRef(false);
+-
+-  const clearBodyDragStyles = useCallback(() => {
+-    if (!bodyStylesAppliedRef.current) {
+-      return;
+-    }
+-
+-    document.body.style.cursor = '';
+-    document.body.style.userSelect = '';
+-    document.body.style.overflow = '';
+-    document.body.style.position = '';
+-    document.body.style.width = '';
+-    bodyStylesAppliedRef.current = false;
+-  }, []);
+-
+-  const applyBodyDragStyles = useCallback((isTouchDragging: boolean) => {
+-    if (bodyStylesAppliedRef.current) {
+-      return;
+-    }
+-
+-    document.body.style.cursor = 'grabbing';
+-    document.body.style.userSelect = 'none';
+-
+-    // Touch drag should lock body scroll so the handle movement stays smooth.
+-    if (isTouchDragging) {
+-      document.body.style.overflow = 'hidden';
+-      document.body.style.position = 'fixed';
+-      document.body.style.width = '100%';
+-    }
+-
+-    bodyStylesAppliedRef.current = true;
+-  }, []);
+-
+-  const endDrag = useCallback(() => {
+-    if (!isPointerDown && dragStartYRef.current === null) {
+-      return;
+-    }
+-
+-    suppressNextClickRef.current = didDragRef.current;
+-    didDragRef.current = false;
+-    dragStartYRef.current = null;
+-    setIsPointerDown(false);
+-    setIsDragging(false);
+-    clearBodyDragStyles();
+-  }, [clearBodyDragStyles, isPointerDown]);
+-
+-  const handleMove = useCallback(
+-    (event: MoveDragEvent) => {
+-      if (!isPointerDown || dragStartYRef.current === null) {
+-        return;
+-      }
+-
+-      const clientY = getClientY(event);
+-      if (clientY === null) {
+-        return;
+-      }
+-
+-      const rawDelta = clientY - dragStartYRef.current;
+-      const movedPastThreshold = Math.abs(rawDelta) > DRAG_THRESHOLD_PX;
+-
+-      if (!didDragRef.current && movedPastThreshold) {
+-        didDragRef.current = true;
+-        setIsDragging(true);
+-        applyBodyDragStyles(isTouchEvent(event));
+-      }
+-
+-      if (!didDragRef.current) {
+-        return;
+-      }
+-
+-      if (isTouchEvent(event)) {
+-        event.preventDefault();
+-      }
+-
+-      const viewportHeight = Math.max(window.innerHeight, 1);
+-      const normalizedDelta = (rawDelta / viewportHeight) * 100;
+-      const positionDelta = isMobile ? -normalizedDelta : normalizedDelta;
+-      setHandlePosition(clampPosition(dragStartPositionRef.current + positionDelta));
+-    },
+-    [applyBodyDragStyles, isMobile, isPointerDown],
+-  );
+-
+-  const startDrag = useCallback((event: StartDragEvent) => {
+-    event.stopPropagation();
+-
+-    const clientY = getClientY(event);
+-    if (clientY === null) {
+-      return;
+-    }
+-
+-    dragStartYRef.current = clientY;
+-    dragStartPositionRef.current = handlePosition;
+-    didDragRef.current = false;
+-    setIsDragging(false);
+-    setIsPointerDown(true);
+-  }, [handlePosition]);
+-
+-  // Persist drag-handle position so users keep their preferred quick-access location.
+-  useEffect(() => {
+-    localStorage.setItem(
+-      HANDLE_POSITION_STORAGE_KEY,
+-      JSON.stringify({ y: handlePosition }),
+-    );
+-  }, [handlePosition]);
+-
+-  useEffect(() => {
+-    if (!isPointerDown) {
+-      return undefined;
+-    }
+-
+-    const handleMouseMove = (event: MouseEvent) => {
+-      handleMove(event);
+-    };
+-    const handleMouseUp = () => {
+-      endDrag();
+-    };
+-    const handleTouchMove = (event: TouchEvent) => {
+-      handleMove(event);
+-    };
+-    const handleTouchEnd = () => {
+-      endDrag();
+-    };
+-
+-    document.addEventListener('mousemove', handleMouseMove);
+-    document.addEventListener('mouseup', handleMouseUp);
+-    document.addEventListener('touchmove', handleTouchMove, { passive: false });
+-    document.addEventListener('touchend', handleTouchEnd);
+-
+-    return () => {
+-      document.removeEventListener('mousemove', handleMouseMove);
+-      document.removeEventListener('mouseup', handleMouseUp);
+-      document.removeEventListener('touchmove', handleTouchMove);
+-      document.removeEventListener('touchend', handleTouchEnd);
+-    };
+-  }, [endDrag, handleMove, isPointerDown]);
+-
+-  useEffect(() => (
+-    () => {
+-      clearBodyDragStyles();
+-    }
+-  ), [clearBodyDragStyles]);
+-
+-  const consumeSuppressedClick = useCallback((): boolean => {
+-    if (!suppressNextClickRef.current) {
+-      return false;
+-    }
+-
+-    suppressNextClickRef.current = false;
+-    return true;
+-  }, []);
+-
+-  const handleStyle = useMemo<QuickSettingsHandleStyle>(() => {
+-    if (!isMobile || typeof window === 'undefined') {
+-      return {
+-        top: `${handlePosition}%`,
+-        transform: 'translateY(-50%)',
+-      };
+-    }
+-
+-    return {
+-      bottom: `${(window.innerHeight * handlePosition) / 100}px`,
+-    };
+-  }, [handlePosition, isMobile]);
+-
+-  return {
+-    isDragging,
+-    handleStyle,
+-    startDrag,
+-    consumeSuppressedClick,
+-  };
+-}
+diff --git a/src/modules/quick-settings-panel/index.ts b/src/modules/quick-settings-panel/index.ts
+index 1cd0070..2503457 100644
+--- a/src/modules/quick-settings-panel/index.ts
++++ b/src/modules/quick-settings-panel/index.ts
+@@ -1 +1 @@
+-export { default as QuickSettingsPanel } from '@/modules/quick-settings-panel/QuickSettingsPanelView';
++export { default as QuickSettingsPanel, toggleQuickSettings } from '@/modules/quick-settings-panel/QuickSettingsPanelView';
+diff --git a/src/modules/settings/PremiumFeatureCard.tsx b/src/modules/settings/PremiumFeatureCard.tsx
+deleted file mode 100644
+index 51ac540..0000000
+--- a/src/modules/settings/PremiumFeatureCard.tsx
++++ /dev/null
+@@ -1,50 +0,0 @@
+-import { useTranslation } from 'react-i18next';
+-import { ExternalLink, Lock } from 'lucide-react';
+-import type { ReactNode } from 'react';
+-
+-const CLOUDCLI_URL = 'https://cloudcli.ai';
+-
+-type PremiumFeatureCardProps = {
+-  icon: ReactNode;
+-  title: string;
+-  description: string;
+-  ctaText?: string;
+-};
+-
+-/** Rendered by the settings module's about tab to advertise a paid CloudCLI feature. */
+-export default function PremiumFeatureCard({
+-  icon,
+-  title,
+-  description,
+-  ctaText,
+-}: PremiumFeatureCardProps) {
+-  const { t } = useTranslation('settings');
+-  const resolvedCta = ctaText ?? t('about.proCta');
+-  return (
+-    <div className="rounded-xl border border-dashed border-border/60 bg-muted/20 p-5">
+-      <div className="flex items-start gap-3">
+-        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+-          {icon}
+-        </div>
+-        <div className="min-w-0 flex-1">
+-          <div className="flex items-center gap-2">
+-            <h4 className="text-sm font-medium text-foreground">{title}</h4>
+-            <Lock className="h-3 w-3 text-muted-foreground/60" />
+-          </div>
+-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+-            {description}
+-          </p>
+-          <a
+-            href={CLOUDCLI_URL}
+-            target="_blank"
+-            rel="noopener noreferrer"
+-            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline"
+-          >
+-            {resolvedCta}
+-            <ExternalLink className="h-3 w-3" />
+-          </a>
+-        </div>
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/src/modules/settings/tabs/AboutTab.tsx b/src/modules/settings/tabs/AboutTab.tsx
+index cee02a0..22addfb 100644
+--- a/src/modules/settings/tabs/AboutTab.tsx
++++ b/src/modules/settings/tabs/AboutTab.tsx
+@@ -1,171 +1,33 @@
+-import { Cloud, ExternalLink, MessageSquare, Star, Users } from 'lucide-react';
+ import { useTranslation } from 'react-i18next';
+ 
+-import { CLOUDCLI_WORDMARK_FONT_FAMILY } from '@/shared/constants';
+-import { IS_PLATFORM } from '@/shared/utils';
+ import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
+-import PremiumFeatureCard from '@/modules/settings/PremiumFeatureCard';
++import { AuxMark } from '@/shared/ui';
+ 
+-const GITHUB_REPO_URL = 'https://github.com/siteboon/claudecodeui';
+-const DISCORD_URL = 'https://discord.gg/buxwujPNRE';
+-const DOCS_URL = 'https://cloudcli.ai/docs/plugin-overview';
+-const CLOUDCLI_URL = 'https://cloudcli.ai';
++const LINK = 'underline underline-offset-4 hover:text-foreground';
+ 
+-function GitHubIcon({ className }: { className?: string }) {
+-  return (
+-    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+-      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+-    </svg>
+-  );
+-}
+-
+-function DiscordIcon({ className }: { className?: string }) {
+-  return (
+-    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+-      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+-    </svg>
+-  );
+-}
+-
+-/** Rendered by Settings for the "about" tab, showing version, links and premium upsell cards. */
++/** Rendered by Settings for the "about" tab: what this is, what it is built on and where the source is. */
+ export default function AboutTab() {
+   const { t } = useTranslation('settings');
+-  const { updateAvailable, latestVersion, currentVersion, releaseInfo } = useVersionCheck('siteboon', 'claudecodeui');
+-  const releasesUrl = releaseInfo?.htmlUrl || `${GITHUB_REPO_URL}/releases`;
++  const { currentVersion } = useVersionCheck('siteboon', 'claudecodeui');
+ 
+   return (
+-    <div className="space-y-6">
+-      {/* Logo + name + version */}
+-      <div className="flex items-center gap-3">
+-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/90 shadow-sm">
+-          <MessageSquare className="h-5 w-5 text-primary-foreground" />
+-        </div>
++    <div className="flex items-start gap-4">
++      <AuxMark className="h-12 w-12 flex-shrink-0" />
++      <div className="space-y-3 text-sm text-muted-foreground">
+         <div>
+-          <div className="flex items-center gap-2">
+-            <span
+-              className="text-base font-semibold text-foreground"
+-              style={{ fontFamily: CLOUDCLI_WORDMARK_FONT_FAMILY }}
+-            >
+-              CloudCLI
+-            </span>
+-            <a
+-              href={releasesUrl}
+-              target="_blank"
+-              rel="noopener noreferrer"
+-              className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+-            >
+-              v{currentVersion}
+-            </a>
+-            {updateAvailable && latestVersion && (
+-              <a
+-                href={releasesUrl}
+-                target="_blank"
+-                rel="noopener noreferrer"
+-                className="flex items-center gap-1 rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] font-medium text-green-600 transition-colors hover:bg-green-500/20 dark:text-green-400"
+-              >
+-                {t('apiKeys.version.updateAvailable', { version: latestVersion })}
+-                <ExternalLink className="h-2.5 w-2.5" />
+-              </a>
+-            )}
+-          </div>
+-          <p className="mt-0.5 text-sm text-muted-foreground">
+-            {t('about.tagline')}
+-          </p>
++          <h3 className="ax-wordmark text-foreground">Auxbox</h3>
++          <p className="mt-1">{t('about.tagline')}</p>
+         </div>
+-      </div>
+-
+-      {/* Star on GitHub button */}
+-      <a
+-        href={GITHUB_REPO_URL}
+-        target="_blank"
+-        rel="noopener noreferrer"
+-        className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-background px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+-      >
+-        <GitHubIcon className="h-4 w-4" />
+-        <Star className="h-3.5 w-3.5" />
+-        <span>{t('about.starOnGitHub')}</span>
+-      </a>
+-
+-      {/* Links */}
+-      <div className="flex flex-wrap gap-4 text-sm">
+-        <a
+-          href={GITHUB_REPO_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+-        >
+-          <GitHubIcon className="h-4 w-4" />
+-          GitHub
+-        </a>
+-        <a
+-          href={DISCORD_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+-        >
+-          <DiscordIcon className="h-4 w-4" />
+-          Discord
+-        </a>
+-        <a
+-          href={DOCS_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+-        >
+-          <ExternalLink className="h-3.5 w-3.5" />
+-          Docs
+-        </a>
+-        <a
+-          href={CLOUDCLI_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+-        >
+-          <ExternalLink className="h-3.5 w-3.5" />
+-          cloudcli.ai
+-        </a>
+-      </div>
+-
+-      {/* Hosted CTA (OSS mode only) */}
+-      {!IS_PLATFORM && (
+-        <div className="rounded-xl border border-primary/10 bg-primary/5 p-4">
+-          <h4 className="text-sm font-medium text-foreground">{t('about.hostedTitle')}</h4>
+-          <p className="mt-1 text-xs text-muted-foreground">
+-            {t('about.hostedDescription')}
+-          </p>
+-          <a
+-            href={CLOUDCLI_URL}
+-            target="_blank"
+-            rel="noopener noreferrer"
+-            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline"
+-          >
+-            {t('about.learnMore')}
+-            <ExternalLink className="h-3 w-3" />
++        <p>
++          <a className={LINK} href="https://github.com/SakamotoMrX/auxbox" target="_blank" rel="noopener noreferrer">
++            github.com/SakamotoMrX/auxbox
+           </a>
+-        </div>
+-      )}
+-
+-      {/* Premium feature placeholders (OSS mode only) */}
+-      {!IS_PLATFORM && (
+-        <div className="space-y-4 border-t border-border/50 pt-6">
+-          <h3 className="text-sm font-medium text-foreground">{t('about.proFeaturesTitle')}</h3>
+-          <PremiumFeatureCard
+-            icon={<Cloud className="h-5 w-5" />}
+-            title={t('about.syncSettingsTitle')}
+-            description={t('about.syncSettingsDescription')}
+-          />
+-          <PremiumFeatureCard
+-            icon={<Users className="h-5 w-5" />}
+-            title={t('about.teamManagementTitle')}
+-            description={t('about.teamManagementDescription')}
+-          />
+-        </div>
+-      )}
+-
+-      {/* License */}
+-      <div className="border-t border-border/50 pt-4">
+-        <p className="text-xs text-muted-foreground/60">
+-          {t('about.licensed')}
++        </p>
++        <p>
++          <a className={LINK} href="https://github.com/siteboon/claudecodeui" target="_blank" rel="noopener noreferrer">
++            CloudCLI
++          </a>
++          {` v${currentVersion}, AGPL-3.0-or-later`}
+         </p>
+       </div>
+     </div>
+diff --git a/src/modules/sidebar/GitHubStarBadge.tsx b/src/modules/sidebar/GitHubStarBadge.tsx
+deleted file mode 100644
+index 9f5ede7..0000000
+--- a/src/modules/sidebar/GitHubStarBadge.tsx
++++ /dev/null
+@@ -1,50 +0,0 @@
+-import { Star, X } from 'lucide-react';
+-
+-import { useGitHubStars } from '@/modules/sidebar/hooks/useGitHubStars';
+-import { IS_PLATFORM } from '@/shared/utils';
+-
+-const GITHUB_REPO_URL = 'https://github.com/siteboon/claudecodeui';
+-
+-function GitHubIcon({ className }: { className?: string }) {
+-  return (
+-    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+-      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+-    </svg>
+-  );
+-}
+-
+-/** Rendered by SidebarHeader on self-hosted (non-platform) builds to link to the GitHub repo with its star count. */
+-export default function GitHubStarBadge() {
+-  const { formattedCount, isDismissed, dismiss } = useGitHubStars('siteboon', 'claudecodeui');
+-
+-  if (IS_PLATFORM || isDismissed) return null;
+-
+-  return (
+-    <div className="group/star relative hidden md:block">
+-      <a
+-        href={GITHUB_REPO_URL}
+-        target="_blank"
+-        rel="noopener noreferrer"
+-        className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+-      >
+-        <GitHubIcon className="h-3.5 w-3.5" />
+-        <Star className="h-3 w-3" />
+-        <span className="font-normal">Star</span>
+-        {formattedCount && (
+-          <span className="border-l border-border/50 pl-1.5 tabular-nums">{formattedCount}</span>
+-        )}
+-      </a>
+-      <button
+-        onClick={(e) => {
+-          e.preventDefault();
+-          e.stopPropagation();
+-          dismiss();
+-        }}
+-        className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full border border-border/50 bg-muted text-muted-foreground transition-colors hover:text-foreground group-hover/star:flex"
+-        aria-label="Dismiss"
+-      >
+-        <X className="h-2.5 w-2.5" />
+-      </button>
+-    </div>
+-  );
+-}
+diff --git a/src/modules/sidebar/Sidebar.tsx b/src/modules/sidebar/Sidebar.tsx
+index c9eb440..4b87d9c 100644
+--- a/src/modules/sidebar/Sidebar.tsx
++++ b/src/modules/sidebar/Sidebar.tsx
+@@ -9,7 +9,6 @@ import { useTaskMaster, useTasksSettings } from '@/modules/task-master';
+ import { usePaletteOps } from '@/modules/command-palette';
+ import { useBackgroundSessionIdSet, useBusySessionIdSet } from '@/shared/context/SessionProtectionContext';
+ import type { LLMProvider, LoadingProgress, MCPServerStatus, Project, ProjectSession, SidebarProjectListProps } from '@/shared/types';
+-import SidebarCollapsed from '@/modules/sidebar/SidebarCollapsed';
+ import SidebarContent from '@/modules/sidebar/SidebarContent';
+ import SidebarModals from '@/modules/sidebar/SidebarModals';
+ import { SessionPinsProvider } from '@/modules/sidebar/SessionPinsProvider';
+@@ -65,7 +64,7 @@ function Sidebar({
+ }: SidebarProps) {
+   const { t } = useTranslation(['sidebar', 'common']);
+   const { isPWA } = useDeviceSettings({ trackMobile: false });
+-  const { updateAvailable, restartRequired, latestVersion, currentVersion, releaseInfo, installMode } = useVersionCheck(
++  const { restartRequired, latestVersion, currentVersion, releaseInfo, installMode } = useVersionCheck(
+     'siteboon',
+     'claudecodeui',
+   );
+@@ -144,8 +143,6 @@ function Sidebar({
+     refreshProjects,
+     updateSessionSummary,
+     forkSession,
+-    collapseSidebar: handleCollapseSidebar,
+-    expandSidebar: handleExpandSidebar,
+     setShowNewProject,
+     setSearchFilter,
+     setPendingDeletion,
+@@ -266,17 +263,8 @@ function Sidebar({
+         t={t}
+       />
+ 
+-      {isSidebarCollapsed ? (
+-        <SidebarCollapsed
+-          onExpand={handleExpandSidebar}
+-          onShowSettings={onShowSettings}
+-          updateAvailable={updateAvailable}
+-          restartRequired={restartRequired}
+-          onShowVersionModal={() => setShowVersionModal(true)}
+-          t={t}
+-        />
+-      ) : (
+-        <>
++      {/* Hidden, the list leaves nothing behind: its key is on the rail. */}
++      {!isSidebarCollapsed && (
+         <SidebarContent
+             isPWA={isPWA}
+             isMobile={isMobile}
+@@ -346,18 +334,12 @@ function Sidebar({
+             }}
+             isRefreshing={isRefreshing}
+             onCreateProject={() => setShowNewProject(true)}
+-            onCollapseSidebar={handleCollapseSidebar}
+-            updateAvailable={updateAvailable}
+             restartRequired={restartRequired}
+-            releaseInfo={releaseInfo}
+-            latestVersion={latestVersion}
+             currentVersion={currentVersion}
+-            onShowVersionModal={() => setShowVersionModal(true)}
+             onShowSettings={onShowSettings}
+             projectListProps={projectListProps}
+             t={t}
+           />
+-        </>
+       )}
+ 
+     </SessionPinsProvider>
+diff --git a/src/modules/sidebar/SidebarCollapsed.tsx b/src/modules/sidebar/SidebarCollapsed.tsx
+deleted file mode 100644
+index e806e7f..0000000
+--- a/src/modules/sidebar/SidebarCollapsed.tsx
++++ /dev/null
+@@ -1,107 +0,0 @@
+-import { Settings, Sparkles, PanelLeftOpen, Bug, AlertTriangle } from 'lucide-react';
+-import type { TFunction } from 'i18next';
+-
+-const DISCORD_INVITE_URL = 'https://discord.gg/buxwujPNRE';
+-const GITHUB_ISSUES_URL = 'https://github.com/siteboon/claudecodeui/issues/new';
+-
+-function DiscordIcon({ className }: { className?: string }) {
+-  return (
+-    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+-      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+-    </svg>
+-  );
+-}
+-
+-type SidebarCollapsedProps = {
+-  onExpand: () => void;
+-  onShowSettings: () => void;
+-  updateAvailable: boolean;
+-  restartRequired: boolean;
+-  onShowVersionModal: () => void;
+-  t: TFunction;
+-};
+-
+-/** Rendered by Sidebar instead of SidebarContent when the panel is collapsed to its icon rail. */
+-export default function SidebarCollapsed({
+-  onExpand,
+-  onShowSettings,
+-  updateAvailable,
+-  restartRequired,
+-  onShowVersionModal,
+-  t,
+-}: SidebarCollapsedProps) {
+-  return (
+-    <div className="flex h-full w-12 flex-col items-center gap-1 bg-background/80 py-3 backdrop-blur-sm">
+-      {/* Expand button with brand logo */}
+-      <button
+-        onClick={onExpand}
+-        className="group flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent/80"
+-        aria-label={t('common:versionUpdate.ariaLabels.showSidebar')}
+-        title={t('common:versionUpdate.ariaLabels.showSidebar')}
+-      >
+-        <PanelLeftOpen className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+-      </button>
+-
+-      <div className="nav-divider my-1 w-6" />
+-
+-      {/* Settings */}
+-      <button
+-        onClick={onShowSettings}
+-        className="group flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent/80"
+-        aria-label={t('actions.settings')}
+-        title={t('actions.settings')}
+-      >
+-        <Settings className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+-      </button>
+-
+-      {/* Report Issue */}
+-      <a
+-        href={GITHUB_ISSUES_URL}
+-        target="_blank"
+-        rel="noopener noreferrer"
+-        className="group flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent/80"
+-        aria-label={t('actions.reportIssue')}
+-        title={t('actions.reportIssue')}
+-      >
+-        <Bug className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+-      </a>
+-
+-      {/* Discord */}
+-      <a
+-        href={DISCORD_INVITE_URL}
+-        target="_blank"
+-        rel="noopener noreferrer"
+-        className="group flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent/80"
+-        aria-label={t('actions.joinCommunity')}
+-        title={t('actions.joinCommunity')}
+-      >
+-        <DiscordIcon className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+-      </a>
+-
+-      {/* Restart-required indicator */}
+-      {restartRequired && (
+-        <div
+-          className="relative flex h-8 w-8 items-center justify-center rounded-lg"
+-          aria-label={t('version.restartRequired')}
+-          title={t('version.restartRequired')}
+-        >
+-          <AlertTriangle className="h-4 w-4 text-amber-500" />
+-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
+-        </div>
+-      )}
+-
+-      {/* Update indicator */}
+-      {updateAvailable && (
+-        <button
+-          onClick={onShowVersionModal}
+-          className="relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent/80"
+-          aria-label={t('common:versionUpdate.ariaLabels.updateAvailable')}
+-          title={t('common:versionUpdate.ariaLabels.updateAvailable')}
+-        >
+-          <Sparkles className="h-4 w-4 text-blue-500" />
+-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+-        </button>
+-      )}
+-    </div>
+-  );
+-}
+diff --git a/src/modules/sidebar/SidebarContent.tsx b/src/modules/sidebar/SidebarContent.tsx
+index 0f941fe..1c3f22a 100644
+--- a/src/modules/sidebar/SidebarContent.tsx
++++ b/src/modules/sidebar/SidebarContent.tsx
+@@ -3,7 +3,7 @@ import { Activity, Archive, ChevronDown, ChevronRight, Folder, MessageSquare, Ro
+ import type { TFunction } from 'i18next';
+ 
+ import { LLMProviderLogo, ScrollArea } from '@/shared/ui';
+-import type { ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, ReleaseInfo, SearchProgress, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
++import type { ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, SearchProgress, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
+ import { formatCompactAge, getAllSessions } from '@/modules/sidebar/utils/sidebarProjectFormatting';
+ import SidebarFooter from '@/modules/sidebar/SidebarFooter';
+ import SidebarHeader from '@/modules/sidebar/SidebarHeader';
+@@ -124,13 +124,8 @@ type SidebarContentProps = {
+   onRefresh: () => void;
+   isRefreshing: boolean;
+   onCreateProject: () => void;
+-  onCollapseSidebar: () => void;
+-  updateAvailable: boolean;
+   restartRequired: boolean;
+-  releaseInfo: ReleaseInfo | null;
+-  latestVersion: string | null;
+   currentVersion: string;
+-  onShowVersionModal: () => void;
+   onShowSettings: () => void;
+   projectListProps: SidebarProjectListProps;
+   t: TFunction;
+@@ -173,13 +168,8 @@ export default function SidebarContent({
+   onRefresh,
+   isRefreshing,
+   onCreateProject,
+-  onCollapseSidebar,
+-  updateAvailable,
+   restartRequired,
+-  releaseInfo,
+-  latestVersion,
+   currentVersion,
+-  onShowVersionModal,
+   onShowSettings,
+   projectListProps,
+   t,
+@@ -233,8 +223,7 @@ export default function SidebarContent({
+ 
+   return (
+     <div
+-      className="flex h-full flex-col bg-background/80 backdrop-blur-sm md:w-full md:select-none"
+-      style={{}}
++      className="ax-list-body"
+     >
+       <SidebarHeader
+         isPWA={isPWA}
+@@ -252,7 +241,6 @@ export default function SidebarContent({
+         onRefresh={onRefresh}
+         isRefreshing={isRefreshing}
+         onCreateProject={onCreateProject}
+-        onCollapseSidebar={onCollapseSidebar}
+         t={t}
+       />
+ 
+@@ -779,15 +767,11 @@ export default function SidebarContent({
+ 
+       {!isRenamingOnMobile && (
+         <SidebarFooter
+-          updateAvailable={updateAvailable}
+-          restartRequired={restartRequired}
+-          releaseInfo={releaseInfo}
+-          latestVersion={latestVersion}
+-          currentVersion={currentVersion}
+-          onShowVersionModal={onShowVersionModal}
+-          onShowSettings={onShowSettings}
+-          t={t}
+-        />
++        restartRequired={restartRequired}
++        currentVersion={currentVersion}
++        onShowSettings={onShowSettings}
++        t={t}
++      />
+       )}
+     </div>
+   );
+diff --git a/src/modules/sidebar/SidebarFooter.tsx b/src/modules/sidebar/SidebarFooter.tsx
+index 68357fc..a49fc64 100644
+--- a/src/modules/sidebar/SidebarFooter.tsx
++++ b/src/modules/sidebar/SidebarFooter.tsx
+@@ -1,206 +1,35 @@
+-import { Settings, ArrowUpCircle, Bug, AlertTriangle } from 'lucide-react';
++import { AlertTriangle, Settings } from 'lucide-react';
+ import type { TFunction } from 'i18next';
+ 
+-import { IS_PLATFORM } from '@/shared/utils';
+-import type { ReleaseInfo } from '@/shared/types';
+-
+-const GITHUB_ISSUES_URL = 'https://github.com/siteboon/claudecodeui/issues/new';
+-const GITHUB_REPO_URL = 'https://github.com/siteboon/claudecodeui';
+-
+-const DISCORD_INVITE_URL = 'https://discord.gg/buxwujPNRE';
+-
+-function DiscordIcon({ className }: { className?: string }) {
+-  return (
+-    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+-      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+-    </svg>
+-  );
+-}
++const SOURCE_URL = 'https://github.com/siteboon/claudecodeui';
+ 
+ type SidebarFooterProps = {
+-  updateAvailable: boolean;
+   restartRequired: boolean;
+-  releaseInfo: ReleaseInfo | null;
+-  latestVersion: string | null;
+   currentVersion: string;
+-  onShowVersionModal: () => void;
+   onShowSettings: () => void;
+   t: TFunction;
+ };
+ 
+-/** Rendered by SidebarContent at the bottom of the panel for settings, update status and community links. */
+-export default function SidebarFooter({
+-  updateAvailable,
+-  restartRequired,
+-  releaseInfo,
+-  latestVersion,
+-  currentVersion,
+-  onShowVersionModal,
+-  onShowSettings,
+-  t,
+-}: SidebarFooterProps) {
++/**
++ * Rendered by SidebarContent at the bottom of the list. The settings row is for phones only, the rail has the key
++ * on a wide screen. Updates are not offered here: Auxbox installs its own build, and the updater would replace it.
++ */
++export default function SidebarFooter({ restartRequired, currentVersion, onShowSettings, t }: SidebarFooterProps) {
+   return (
+-    <div className="flex-shrink-0" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0)' }}>
+-      {/* Restart-required banner: the running server version differs from the
+-          installed/frontend version (updated but not restarted). */}
++    <div className="ax-list-foot">
+       {restartRequired && (
+-        <>
+-          <div className="nav-divider" />
+-          <div className="px-2 py-1.5 md:px-2 md:py-1.5">
+-            <div className="flex items-center gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50/80 px-2.5 py-2 dark:border-amber-700/40 dark:bg-amber-900/15">
+-              <AlertTriangle className="h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" />
+-              <span className="min-w-0 flex-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+-                {t('version.restartRequired')}
+-              </span>
+-            </div>
+-          </div>
+-        </>
+-      )}
+-
+-      {/* Update banner */}
+-      {updateAvailable && (
+-        <>
+-          <div className="nav-divider" />
+-          {/* Desktop update */}
+-          <div className="hidden px-2 py-1.5 md:block">
+-            <button
+-              className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-blue-50/80 dark:hover:bg-blue-900/15"
+-              onClick={onShowVersionModal}
+-            >
+-              <div className="relative flex-shrink-0">
+-                <ArrowUpCircle className="h-4 w-4 text-blue-500 dark:text-blue-400" />
+-                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+-              </div>
+-              <div className="min-w-0 flex-1">
+-                <span className="block truncate text-sm font-normal text-blue-600 dark:text-blue-300">
+-                  {releaseInfo?.title || `v${latestVersion}`}
+-                </span>
+-                <span className="text-[10px] text-blue-500/70 dark:text-blue-400/60">
+-                  {t('version.updateAvailable')}
+-                </span>
+-              </div>
+-            </button>
+-          </div>
+-
+-          {/* Mobile update */}
+-          <div className="px-3 py-2 md:hidden">
+-            <button
+-              className="flex h-11 w-full items-center gap-3 rounded-xl border border-blue-200/60 bg-blue-50/80 px-3.5 transition-all active:scale-[0.98] dark:border-blue-700/40 dark:bg-blue-900/15"
+-              onClick={onShowVersionModal}
+-            >
+-              <div className="relative flex-shrink-0">
+-                <ArrowUpCircle className="h-4 w-4 text-blue-500 dark:text-blue-400" />
+-                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+-              </div>
+-              <div className="min-w-0 flex-1 text-left">
+-                <span className="block truncate text-sm font-normal text-blue-600 dark:text-blue-300">
+-                  {releaseInfo?.title || `v${latestVersion}`}
+-                </span>
+-                <span className="text-xs text-blue-500/70 dark:text-blue-400/60">
+-                  {t('version.updateAvailable')}
+-                </span>
+-              </div>
+-            </button>
+-          </div>
+-        </>
++        <p role="status" className="ax-notice">
++          <AlertTriangle aria-hidden />
++          {t('version.restartRequired')}
++        </p>
+       )}
+-
+-      {/* Community + Settings */}
+-      <div className="nav-divider" />
+-
+-      {/* Desktop Report Issue */}
+-      <div className="hidden px-2 pt-1.5 md:block">
+-        <a
+-          href={GITHUB_ISSUES_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+-        >
+-          <Bug className="h-3.5 w-3.5" />
+-          <span className="text-sm">{t('actions.reportIssue')}</span>
+-        </a>
+-      </div>
+-
+-      {/* Desktop Discord */}
+-      <div className="hidden px-2 md:block">
+-        <a
+-          href={DISCORD_INVITE_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+-        >
+-          <DiscordIcon className="h-3.5 w-3.5" />
+-          <span className="text-sm">{t('actions.joinCommunity')}</span>
+-        </a>
+-      </div>
+-
+-      {/* Desktop settings */}
+-      <div className="hidden px-2 py-1.5 md:block">
+-        <button
+-          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+-          onClick={onShowSettings}
+-        >
+-          <Settings className="h-3.5 w-3.5" />
+-          <span className="text-sm">{t('actions.settings')}</span>
+-        </button>
+-      </div>
+-
+-      {/* Desktop version brand line (OSS mode only) */}
+-      {!IS_PLATFORM && (
+-        <div className="hidden px-3 py-2 text-center md:block">
+-          <a
+-            href={GITHUB_REPO_URL}
+-            target="_blank"
+-            rel="noopener noreferrer"
+-            className="text-[10px] text-muted-foreground/40 transition-colors hover:text-muted-foreground"
+-          >
+-            CloudCLI v{currentVersion} – {t('branding.openSource')}
+-          </a>
+-        </div>
+-      )}
+-
+-      {/* Mobile Report Issue */}
+-      <div className="px-3 pt-3 md:hidden">
+-        <a
+-          href={GITHUB_ISSUES_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex h-10 w-full items-center gap-3 rounded-xl bg-muted/40 px-3.5 transition-all hover:bg-muted/60 active:scale-[0.98]"
+-        >
+-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-background/80">
+-            <Bug className="h-4 w-4 text-muted-foreground" />
+-          </div>
+-          <span className="text-sm font-normal text-foreground">{t('actions.reportIssue')}</span>
+-        </a>
+-      </div>
+-
+-      {/* Mobile Discord */}
+-      <div className="px-3 pt-2 md:hidden">
+-        <a
+-          href={DISCORD_INVITE_URL}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="flex h-10 w-full items-center gap-3 rounded-xl bg-muted/40 px-3.5 transition-all hover:bg-muted/60 active:scale-[0.98]"
+-        >
+-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-background/80">
+-            <DiscordIcon className="h-4 w-4 text-muted-foreground" />
+-          </div>
+-          <span className="text-sm font-normal text-foreground">{t('actions.joinCommunity')}</span>
+-        </a>
+-      </div>
+-
+-      {/* Mobile settings */}
+-      <div className="px-3 pb-3 pt-2 md:hidden">
+-        <button
+-          className="flex h-10 w-full items-center gap-3 rounded-xl bg-muted/40 px-3.5 transition-all hover:bg-muted/60 active:scale-[0.98]"
+-          onClick={onShowSettings}
+-        >
+-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-background/80">
+-            <Settings className="h-4 w-4 text-muted-foreground" />
+-          </div>
+-          <span className="text-sm font-normal text-foreground">{t('actions.settings')}</span>
+-        </button>
+-      </div>
++      <button type="button" className="ax-foot-button md:hidden" onClick={onShowSettings}>
++        <Settings aria-hidden />
++        {t('actions.settings')}
++      </button>
++      <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
++        CloudCLI v{currentVersion}, {t('branding.openSource')}
++      </a>
+     </div>
+   );
+ }
+diff --git a/src/modules/sidebar/SidebarHeader.tsx b/src/modules/sidebar/SidebarHeader.tsx
+index c4a593d..5f86e25 100644
+--- a/src/modules/sidebar/SidebarHeader.tsx
++++ b/src/modules/sidebar/SidebarHeader.tsx
+@@ -1,16 +1,10 @@
+-import { FolderPlus, Plus, RefreshCw, Search, X, PanelLeftClose } from 'lucide-react';
++import { FolderPlus, RefreshCw, Search, X } from 'lucide-react';
+ import type { TFunction } from 'i18next';
+ 
+-import { Button, Input } from '@/shared/ui';
+-import { CLOUDCLI_WORDMARK_FONT_FAMILY } from '@/shared/constants';
+-import { IS_PLATFORM } from '@/shared/utils';
++import { AuxMark, Input } from '@/shared/ui';
+ import type { SidebarSearchMode } from '@/shared/types';
+-import GitHubStarBadge from '@/modules/sidebar/GitHubStarBadge';
+ import SidebarModeTabs from '@/modules/sidebar/SidebarModeTabs';
+ 
+-const MOD_KEY =
+-  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+-
+ type SidebarHeaderProps = {
+   isPWA: boolean;
+   isMobile: boolean;
+@@ -27,29 +21,9 @@ type SidebarHeaderProps = {
+   onRefresh: () => void;
+   isRefreshing: boolean;
+   onCreateProject: () => void;
+-  onCollapseSidebar: () => void;
+   t: TFunction;
+ };
+ 
+-/** Module-level, not a nested render function, so the wordmark is not remounted on every SidebarHeader render. */
+-function LogoBlock({ t }: { t: TFunction }) {
+-  return (
+-    <div className="flex min-w-0 items-center gap-2.5">
+-      <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-primary/90 shadow-sm">
+-        <svg className="h-3.5 w-3.5 text-primary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+-        </svg>
+-      </div>
+-      <h1
+-        className="truncate text-sm font-bold tracking-tight text-foreground"
+-        style={{ fontFamily: CLOUDCLI_WORDMARK_FONT_FAMILY }}
+-      >
+-        {t('app.title')}
+-      </h1>
+-    </div>
+-  );
+-}
+-
+ /** Rendered by SidebarContent at the top of the panel for the search box, search-mode tabs, refresh and new-project actions. */
+ export default function SidebarHeader({
+   isPWA,
+@@ -67,7 +41,6 @@ export default function SidebarHeader({
+   onRefresh,
+   isRefreshing,
+   onCreateProject,
+-  onCollapseSidebar,
+   t,
+ }: SidebarHeaderProps) {
+   const showSearchTools = (projectsCount > 0 || runningSessionsCount > 0 || archivedSessionsCount > 0 || isArchivedSessionsLoading) && !isLoading;
+@@ -80,177 +53,63 @@ export default function SidebarHeader({
+         : t('projects.searchPlaceholder');
+ 
+   return (
+-    <div className="flex-shrink-0">
+-      {/* Desktop header */}
+-      <div
+-        className="hidden px-3 pb-2 pt-3 md:block"
+-        style={{}}
+-      >
+-        <div className="flex items-center justify-between gap-2">
+-          {IS_PLATFORM ? (
+-            <a
+-              href="https://cloudcli.ai/dashboard"
+-              className="flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-80"
+-              title={t('tooltips.viewEnvironments')}
+-            >
+-              <LogoBlock t={t} />
+-            </a>
+-          ) : (
+-            <LogoBlock t={t} />
+-          )}
+-
+-          <div className="flex flex-shrink-0 items-center gap-0.5">
+-            <Button
+-              variant="ghost"
+-              size="sm"
+-              className="h-7 w-7 rounded-lg p-0 text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+-              onClick={onRefresh}
+-              disabled={isRefreshing}
+-              title={t('tooltips.refresh')}
+-            >
+-              <RefreshCw
+-                className={`h-3.5 w-3.5 ${
+-                  isRefreshing ? 'animate-spin' : ''
+-                }`}
+-              />
+-            </Button>
+-            <Button
+-              variant="ghost"
+-              size="sm"
+-              className="h-7 w-7 rounded-lg p-0 text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+-              onClick={onCreateProject}
+-              title={t('tooltips.createProject')}
+-            >
+-              <Plus className="h-3.5 w-3.5" />
+-            </Button>
+-            <Button
+-              variant="ghost"
+-              size="sm"
+-              className="h-7 w-7 rounded-lg p-0 text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+-              onClick={onCollapseSidebar}
+-              title={t('tooltips.hideSidebar')}
+-            >
+-              <PanelLeftClose className="h-3.5 w-3.5" />
+-            </Button>
+-          </div>
+-        </div>
+-
+-        <GitHubStarBadge />
+-
+-        {/* Search bar */}
+-        {showSearchTools && (
+-          <div className="mt-2.5 space-y-2">
+-            {/* Search mode toggle */}
+-            <SidebarModeTabs
+-              searchMode={searchMode}
+-              onSearchModeChange={onSearchModeChange}
+-              runningSessionsCount={runningSessionsCount}
+-              t={t}
+-            />
+-            <div className="relative">
+-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50" />
+-              <Input
+-                type="text"
+-                placeholder={searchPlaceholder}
+-                value={searchFilter}
+-                onChange={(event) => onSearchFilterChange(event.target.value)}
+-                className="nav-search-input h-9 rounded-xl border-0 pl-9 pr-14 text-sm transition-all duration-200 placeholder:text-muted-foreground/40 focus-visible:ring-0 focus-visible:ring-offset-0"
+-              />
+-              {searchFilter ? (
+-                <button
+-                  onClick={onClearSearchFilter}
+-                  aria-label={t('tooltips.clearSearch')}
+-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 hover:bg-accent"
+-                >
+-                  <X className="h-3 w-3 text-muted-foreground" />
+-                </button>
+-              ) : (
+-                <kbd
+-                  aria-hidden
+-                  title={t('tooltips.openCommandPalette')}
+-                  className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center gap-0.5 rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline-flex"
+-                >
+-                  {MOD_KEY}
+-                  <span>K</span>
+-                </kbd>
+-              )}
+-            </div>
+-          </div>
+-        )}
++    <div className="ax-list-head" style={isPWA && isMobile ? { paddingTop: '16px' } : undefined}>
++      <div className="ax-list-title">
++        {isMobile && <AuxMark />}
++        <h1>Auxbox</h1>
++        <button
++          type="button"
++          className="ax-icon-button"
++          onClick={onRefresh}
++          disabled={isRefreshing}
++          aria-label={t('tooltips.refresh')}
++          title={t('tooltips.refresh')}
++        >
++          <RefreshCw className={isRefreshing ? 'animate-spin' : ''} aria-hidden />
++        </button>
++        <button
++          type="button"
++          className="ax-icon-button"
++          onClick={onCreateProject}
++          aria-label={t('tooltips.createProject')}
++          title={t('tooltips.createProject')}
++        >
++          <FolderPlus aria-hidden />
++        </button>
+       </div>
+ 
+-      {/* Desktop divider */}
+-      <div className="nav-divider hidden md:block" />
+-
+-      {/* Mobile header */}
+-      <div
+-        className="p-3 pb-2 md:hidden"
+-        style={isPWA && isMobile ? { paddingTop: '16px' } : {}}
+-      >
+-        <div className="flex items-center justify-between">
+-          {IS_PLATFORM ? (
+-            <a
+-              href="https://cloudcli.ai/dashboard"
+-              className="flex min-w-0 items-center gap-2.5 transition-opacity active:opacity-70"
+-              title={t('tooltips.viewEnvironments')}
+-            >
+-              <LogoBlock t={t} />
+-            </a>
+-          ) : (
+-            <LogoBlock t={t} />
+-          )}
+-
+-          <div className="flex flex-shrink-0 gap-1.5">
+-            <button
+-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 transition-all active:scale-95"
+-              onClick={onRefresh}
+-              disabled={isRefreshing}
+-            >
+-              <RefreshCw className={`h-4 w-4 text-muted-foreground ${isRefreshing ? 'animate-spin' : ''}`} />
+-            </button>
+-            <button
+-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/90 text-primary-foreground transition-all active:scale-95"
+-              onClick={onCreateProject}
+-            >
+-              <FolderPlus className="h-4 w-4" />
+-            </button>
++      {showSearchTools && (
++        <>
++          <div className="ax-search">
++            <Search aria-hidden />
++            <Input
++              type="text"
++              placeholder={searchPlaceholder}
++              aria-label={searchPlaceholder}
++              value={searchFilter}
++              onChange={(event) => onSearchFilterChange(event.target.value)}
++            />
++            {searchFilter && (
++              <button
++                type="button"
++                className="ax-icon-button"
++                onClick={onClearSearchFilter}
++                aria-label={t('tooltips.clearSearch')}
++              >
++                <X aria-hidden />
++              </button>
++            )}
+           </div>
+-        </div>
+-
+-        {/* Mobile search */}
+-        {showSearchTools && (
+-          <div className="mt-2.5 space-y-2">
++          <div className="ax-modes">
+             <SidebarModeTabs
+               searchMode={searchMode}
+               onSearchModeChange={onSearchModeChange}
+               runningSessionsCount={runningSessionsCount}
+               t={t}
+             />
+-            <div className="relative">
+-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
+-              <Input
+-                type="text"
+-                placeholder={searchPlaceholder}
+-                value={searchFilter}
+-                onChange={(event) => onSearchFilterChange(event.target.value)}
+-                className="nav-search-input h-10 rounded-xl border-0 pl-10 pr-9 text-sm transition-all duration-200 placeholder:text-muted-foreground/40 focus-visible:ring-0 focus-visible:ring-offset-0"
+-              />
+-              {searchFilter && (
+-                <button
+-                  onClick={onClearSearchFilter}
+-                  aria-label={t('tooltips.clearSearch')}
+-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 hover:bg-accent"
+-                >
+-                  <X className="h-3.5 w-3.5 text-muted-foreground" />
+-                </button>
+-              )}
+-            </div>
+           </div>
+-        )}
+-      </div>
+-
+-      {/* Mobile divider */}
+-      <div className="nav-divider md:hidden" />
++        </>
++      )}
+     </div>
+   );
+ }
+diff --git a/src/modules/sidebar/SidebarNewConversation.tsx b/src/modules/sidebar/SidebarNewConversation.tsx
+index 9bbf298..0240b0d 100644
+--- a/src/modules/sidebar/SidebarNewConversation.tsx
++++ b/src/modules/sidebar/SidebarNewConversation.tsx
+@@ -85,16 +85,16 @@ export default function SidebarNewConversation({
+   const chooseProjectLabel = t('recent.newSessionChooseProject', 'New Session in another project');
+ 
+   return (
+-    <div className="flex items-center gap-1 px-1 pb-2" data-testid="conversations-new-session">
++    <div className="ax-new" data-testid="conversations-new-session">
+       <button
+         type="button"
+         onClick={() => onNewSession(target)}
+         title={t('recent.newSessionIn', { project: target.displayName, defaultValue: 'New Session in {{project}}' })}
+-        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border/70 bg-background px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
++        className="ax-new-key"
+       >
+-        <Plus className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+-        <span className="flex-shrink-0">{t('recent.newSession', 'New Session')}</span>
+-        <span className="min-w-0 truncate font-normal text-muted-foreground">{target.displayName}</span>
++        <Plus aria-hidden />
++        <span>{t('recent.newSession', 'New Session')}</span>
++        <span className="ax-new-project">{target.displayName}</span>
+       </button>
+       {others.length > 0 && (
+         <ActionMenu
+@@ -106,7 +106,7 @@ export default function SidebarNewConversation({
+           variant="ghost"
+           size="sm"
+           className="flex-none"
+-          triggerClassName="h-9 rounded-lg px-2 text-muted-foreground hover:text-foreground"
++          triggerClassName="ax-new-other"
+           items={[
+             ...others.slice(0, MAX_OTHER_PROJECTS).map((project) => ({
+               key: project.projectId,
+diff --git a/src/modules/sidebar/SidebarRecentConversations.tsx b/src/modules/sidebar/SidebarRecentConversations.tsx
+index baeffad..beecbda 100644
+--- a/src/modules/sidebar/SidebarRecentConversations.tsx
++++ b/src/modules/sidebar/SidebarRecentConversations.tsx
+@@ -208,7 +208,7 @@ export default function SidebarRecentConversations({
+                 * which carries no information in a list ordered by recency.
+                 */}
+               {showAttentionIndicator && (
+-                <div className="absolute left-0 top-1/2 -translate-x-1 -translate-y-1/2 transform">
++                <div className="absolute left-1 top-1/2 -translate-y-1/2">
+                   <Tooltip
+                     content={t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })}
+                     position="right"
+@@ -216,7 +216,7 @@ export default function SidebarRecentConversations({
+                     <div
+                       role="status"
+                       aria-label={t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })}
+-                      className="h-2 w-2 animate-pulse rounded-full bg-amber-500"
++                      className="ax-lamp"
+                     />
+                   </Tooltip>
+                 </div>
+@@ -226,56 +226,27 @@ export default function SidebarRecentConversations({
+                 href={`/session/${conversation.sessionId}`}
+                 onClick={handleClick}
+                 data-testid="recent-conversation-row"
+-                className={cn(
+-                  'flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors',
+-                  pins ? 'pr-[4.5rem]' : 'pr-11',
+-                  isSelected
+-                    ? 'bg-primary/10 text-foreground'
+-                    : 'text-foreground hover:bg-accent/60',
+-                )}
++                aria-current={isSelected ? 'page' : undefined}
++                className={cn('ax-session', pins && 'ax-session-pinnable')}
+               >
+-                <span className={cn(
+-                  'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md',
+-                  isSelected ? 'bg-primary/10' : 'bg-muted/60',
+-                )}>
+-                  <LLMProviderLogo provider={conversation.provider} className="h-3.5 w-3.5" />
+-                </span>
+-
+-                <span className="min-w-0 flex-1">
+-                  <span className="block truncate text-[13px] font-normal leading-4">
+-                    {conversation.sessionTitle}
+-                  </span>
+-                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] leading-3 text-muted-foreground">
+-                    <span className="truncate">{conversation.projectDisplayName}</span>
+-                    {isProcessing ? (
+-                      <>
+-                        <span className="flex-shrink-0 text-muted-foreground/40">·</span>
+-                        <Tooltip content={t('tooltips.processingSessionIndicator', 'Processing session')} position="top">
+-                          <Loader2 className="h-3 w-3 flex-shrink-0 animate-spin" />
+-                        </Tooltip>
+-                      </>
+-                    ) : hasBackgroundWork ? (
+-                      // No spinner: nothing is responding. The purple of the
+-                      // workflow and agent cards says what is still running.
+-                      <>
+-                        <span className="flex-shrink-0 text-muted-foreground/40">·</span>
+-                        <Tooltip content={t('tooltips.backgroundWorkIndicator', 'Background work running')} position="top">
+-                          <span
+-                            role="status"
+-                            aria-label={t('tooltips.backgroundWorkIndicator', 'Background work running')}
+-                            className="h-2 w-2 flex-shrink-0 animate-pulse rounded-full bg-purple-500 dark:bg-purple-400"
+-                          />
+-                        </Tooltip>
+-                      </>
+-                    ) : age && (
+-                      <>
+-                        <span className="flex-shrink-0 text-muted-foreground/40">·</span>
+-                        <time className="flex-shrink-0 tabular-nums" dateTime={conversation.lastActivity ?? undefined}>
+-                          {age}
+-                        </time>
+-                      </>
+-                    )}
+-                  </span>
++                <span className="ax-session-title">{conversation.sessionTitle}</span>
++                <span className="ax-session-meta">
++                  {conversation.provider !== 'claude' && (
++                    <LLMProviderLogo provider={conversation.provider} className="h-3.5 w-3.5 flex-shrink-0" />
++                  )}
++                  <span className="truncate">{conversation.projectDisplayName}</span>
++                  {isProcessing || hasBackgroundWork ? (
++                    <span
++                      role="status"
++                      aria-label={isProcessing
++                        ? t('tooltips.processingSessionIndicator', 'Processing session')
++                        : t('tooltips.backgroundWorkIndicator', 'Background work running')}
++                      className="ax-meter"
++                      data-on={isProcessing ? 'true' : 'slow'}
++                    />
++                  ) : age && (
++                    <time dateTime={conversation.lastActivity ?? undefined}>{age}</time>
++                  )}
+                 </span>
+               </a>
+ 
+diff --git a/src/modules/sidebar/hooks/useGitHubStars.ts b/src/modules/sidebar/hooks/useGitHubStars.ts
+deleted file mode 100644
+index 2e73181..0000000
+--- a/src/modules/sidebar/hooks/useGitHubStars.ts
++++ /dev/null
+@@ -1,77 +0,0 @@
+-import { useState, useEffect, useCallback } from 'react';
+-
+-const CACHE_KEY = 'CLOUDCLI_GITHUB_STARS';
+-const DISMISS_KEY = 'CLOUDCLI_HIDE_GITHUB_STAR';
+-const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+-
+-type CachedStars = {
+-  count: number;
+-  timestamp: number;
+-};
+-
+-export const useGitHubStars = (owner: string, repo: string) => {
+-  const [starCount, setStarCount] = useState<number | null>(null);
+-  const [isDismissed, setIsDismissed] = useState(() => {
+-    try {
+-      return localStorage.getItem(DISMISS_KEY) === 'true';
+-    } catch {
+-      return false;
+-    }
+-  });
+-
+-  useEffect(() => {
+-    if (isDismissed) return;
+-
+-    // Check cache first
+-    try {
+-      const cached = localStorage.getItem(CACHE_KEY);
+-      if (cached) {
+-        const parsed: CachedStars = JSON.parse(cached);
+-        if (Date.now() - parsed.timestamp < CACHE_TTL) {
+-          setStarCount(parsed.count);
+-          return;
+-        }
+-      }
+-    } catch {
+-      // ignore
+-    }
+-
+-    const fetchStars = async () => {
+-      try {
+-        const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
+-        if (!response.ok) return;
+-        const data = await response.json();
+-        const count = data.stargazers_count;
+-        if (typeof count === 'number') {
+-          setStarCount(count);
+-          try {
+-            localStorage.setItem(CACHE_KEY, JSON.stringify({ count, timestamp: Date.now() }));
+-          } catch {
+-            // ignore
+-          }
+-        }
+-      } catch {
+-        // silent fail
+-      }
+-    };
+-
+-    void fetchStars();
+-  }, [owner, repo, isDismissed]);
+-
+-  const dismiss = useCallback(() => {
+-    setIsDismissed(true);
+-    try {
+-      localStorage.setItem(DISMISS_KEY, 'true');
+-    } catch {
+-      // ignore
+-    }
+-  }, []);
+-
+-  const formattedCount = starCount !== null
+-    ? starCount >= 1000
+-      ? `${(starCount / 1000).toFixed(1)}k`
+-      : `${starCount}`
+-    : null;
+-
+-  return { starCount, formattedCount, isDismissed, dismiss };
+-};
+diff --git a/src/modules/sidebar/hooks/useSidebarController.ts b/src/modules/sidebar/hooks/useSidebarController.ts
+index bc28129..bbd11f9 100644
+--- a/src/modules/sidebar/hooks/useSidebarController.ts
++++ b/src/modules/sidebar/hooks/useSidebarController.ts
+@@ -160,7 +160,7 @@ export function useSidebarController({
+   // same rows (still on screen until the first settles) from sending them again.
+   const sessionIdsBeingDeletedRef = useRef<Set<string>>(new Set());
+   const [showVersionModal, setShowVersionModal] = useState(false);
+-  const [searchMode, setSearchMode] = useState<SidebarSearchMode>('projects');
++  const [searchMode, setSearchMode] = useState<SidebarSearchMode>('conversations');
+   const [conversationResults, setConversationResults] = useState<ConversationSearchResults | null>(null);
+   const [isSearching, setIsSearching] = useState(false);
+   const [searchProgress, setSearchProgress] = useState<SearchProgress | null>(null);
+diff --git a/src/modules/sidebar/tests/archiveProjectDisclosure.test.tsx b/src/modules/sidebar/tests/archiveProjectDisclosure.test.tsx
+index 9f30b87..e8f22fd 100644
+--- a/src/modules/sidebar/tests/archiveProjectDisclosure.test.tsx
++++ b/src/modules/sidebar/tests/archiveProjectDisclosure.test.tsx
+@@ -83,13 +83,8 @@ test('archive disclosures hide only their own sessions and keep workspace restor
+     onRefresh: noop,
+     isRefreshing: false,
+     onCreateProject: noop,
+-    onCollapseSidebar: noop,
+-    updateAvailable: false,
+     restartRequired: false,
+-    releaseInfo: null,
+-    latestVersion: null,
+     currentVersion: '',
+-    onShowVersionModal: noop,
+     onShowSettings: noop,
+     projectListProps: { activeRename: null, currentTime: new Date() } as SidebarProps['projectListProps'],
+     t,
+diff --git a/src/modules/sidebar/tests/sessionPins.test.tsx b/src/modules/sidebar/tests/sessionPins.test.tsx
+index c4f9daa..7ce9299 100644
+--- a/src/modules/sidebar/tests/sessionPins.test.tsx
++++ b/src/modules/sidebar/tests/sessionPins.test.tsx
+@@ -67,8 +67,6 @@ const contentProps = (mode: 'projects' | 'conversations'): ComponentProps<typeof
+   onRestoreArchivedProject: noop, onLoadMoreRecentConversations: noop, onRetryRecentConversations: noop,
+   onArchivedSessionClick: noop, onRestoreArchivedSession: noop, onDeleteArchivedSession: noop,
+   onConversationResultClick: noop, onRefresh: noop, isRefreshing: false, onCreateProject: noop,
+-  onCollapseSidebar: noop, updateAvailable: false, restartRequired: false, releaseInfo: null,
+-  latestVersion: null, currentVersion: '1.37.4', onShowVersionModal: noop, onShowSettings: noop,
+   projectListProps: listProps, t,
+ });
+ const response = (sessions: RecentConversationListItem[]) => ({ ok: true, json: async () => ({ data: { sessions } }) });
+diff --git a/src/shared/types.ts b/src/shared/types.ts
+index 56c8465..e95106a 100644
+--- a/src/shared/types.ts
++++ b/src/shared/types.ts
+@@ -1,5 +1,4 @@
+ import type { TFunction } from 'i18next';
+-import type { CSSProperties } from 'react';
+ import type { NavigateFunction } from 'react-router-dom';
+ 
+ //----------------- LLM PROVIDER MODEL CATALOG ------------
+@@ -1506,9 +1505,6 @@ export type QuickSettingsPreferences = Record<PreferenceToggleKey, boolean>;
+ /** Which content area the quick settings panel is showing: 'settings' (preference toggles) or 'commands' (slash-command list); persisted with the pin state and used by the tab bar and the panel view. */
+ export type QuickSettingsTab = 'settings' | 'commands';
+ 
+-/** Inline style for the quick settings drag handle, produced by the drag hook from the stored handle position and applied by the handle component. */
+-export type QuickSettingsHandleStyle = CSSProperties;
+-
+ // ---------------------------
+ 
+ //----------------- SETTINGS ------------
+diff --git a/src/shared/ui/AuxMark.tsx b/src/shared/ui/AuxMark.tsx
+new file mode 100644
+index 0000000..de65cbd
+--- /dev/null
++++ b/src/shared/ui/AuxMark.tsx
+@@ -0,0 +1,9 @@
++/** The Auxbox letter A, cut into bands like the rings of an aux plug. Used by the auth, project-workspace and sidebar modules. */
++export function AuxMark({ className }: { className?: string }) {
++  return (
++    <svg className={className} viewBox="0 0 28 29" aria-hidden="true">
++      <path fill="var(--mark-a, currentColor)" d="M10.3 1h7.4l2.5 7.3H7.8zM4.1 19.3h6.7L7.5 28H.9zM17.2 19.3h6.7L27.1 28h-6.6z" />
++      <path fill="var(--mark-b, currentColor)" d="M7.1 10.4h13.8l2.35 6.8H4.75z" />
++    </svg>
++  );
++}
+diff --git a/src/shared/ui/index.ts b/src/shared/ui/index.ts
+index 9d14722..96a6403 100644
+--- a/src/shared/ui/index.ts
++++ b/src/shared/ui/index.ts
+@@ -18,6 +18,7 @@
+  */
+ 
+ export { ActionMenu } from '@/shared/ui/ActionMenu';
++export { AuxMark } from '@/shared/ui/AuxMark';
+ export { Badge } from '@/shared/ui/Badge';
+ export { Button, buttonVariants } from '@/shared/ui/Button';
+ export { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/shared/ui/Card';
