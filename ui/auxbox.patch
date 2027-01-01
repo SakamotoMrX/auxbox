@@ -177,6 +177,37 @@ index 7cc8588..33ffd5f 100644
        {!hasPendingPermissions && (
          // The outer box is inset by the shell's horizontal padding so it matches the
          // shell's content box. The input below takes its percentage width from that
+diff --git a/src/modules/chat/tests/activityIndicatorBackground.test.tsx b/src/modules/chat/tests/activityIndicatorBackground.test.tsx
+index b27d09e..c34b684 100644
+--- a/src/modules/chat/tests/activityIndicatorBackground.test.tsx
++++ b/src/modules/chat/tests/activityIndicatorBackground.test.tsx
+@@ -12,7 +12,7 @@ import type { BackgroundTaskSummary, SessionActivity } from '@/shared/types';
+  * The pill above the composer used to vanish at the turn's `complete` even
+  * when the CLI stayed open for the agents, workflows or commands the turn
+  * launched. A background-only entry now keeps it up, named for the work and
+- * in the purple of the workflow and agent cards — with no Stop, because
++ * with a slow meter — with no Stop, because
+  * nothing is responding and the composer can send.
+  */
+ 
+@@ -42,7 +42,7 @@ test('a background-only session names its workflow, counts from its start and of
+   assert.match(container.textContent ?? '', /Workflow frontend-architecture-audit/);
+   assert.match(container.textContent ?? '', /1m 5s/, 'elapsed since the task started, not since the pill mounted');
+   assert.equal(screen.queryByRole('button', { name: 'Stop' }), null);
+-  assert.ok(container.querySelector('.bg-purple-500'), 'the dot is the cards\' purple, not the primary colour');
++  assert.ok(container.querySelector('.ax-meter[data-on="slow"]'), 'the meter moves slowly, as nothing is responding');
+ });
+ 
+ test('an agent and a command are named by what they were asked to do; several tasks by their count', () => {
+@@ -82,6 +82,6 @@ test('a response in flight still shows the Stop button and the primary dot', ()
+   );
+ 
+   assert.ok(screen.getByRole('button', { name: 'Stop' }));
+-  assert.ok(container.querySelector('.bg-primary'));
+-  assert.equal(container.querySelector('.bg-purple-500'), null);
++  assert.ok(container.querySelector('.ax-meter[data-on="true"]'));
++  assert.equal(container.querySelector('.ax-meter[data-on="slow"]'), null);
+ });
 diff --git a/src/modules/chat/transcript/MessageComponent.tsx b/src/modules/chat/transcript/MessageComponent.tsx
 index 0b01b96..8a3d99a 100644
 --- a/src/modules/chat/transcript/MessageComponent.tsx
@@ -451,6 +482,45 @@ index 28b778f..0566fdb 100644
              {t("session.continue.description")}
            </p>
  
+diff --git a/src/modules/file-tree/FileTreeDetailedColumns.tsx b/src/modules/file-tree/FileTreeDetailedColumns.tsx
+index 8a8a7d2..3bf6ad6 100644
+--- a/src/modules/file-tree/FileTreeDetailedColumns.tsx
++++ b/src/modules/file-tree/FileTreeDetailedColumns.tsx
+@@ -7,10 +7,10 @@ export default function FileTreeDetailedColumns() {
+   return (
+     <div className="border-b border-border px-3 pb-1 pt-1.5">
+       <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+-        <div className="col-span-5">{t('fileTree.name')}</div>
++        <div className="col-span-7 sm:col-span-5">{t('fileTree.name')}</div>
+         <div className="col-span-2">{t('fileTree.size')}</div>
+         <div className="col-span-3">{t('fileTree.modified')}</div>
+-        <div className="col-span-2">{t('fileTree.permissions')}</div>
++        <div className="col-span-2 hidden sm:block">{t('fileTree.permissions')}</div>
+       </div>
+     </div>
+   );
+diff --git a/src/modules/file-tree/FileTreeNode.tsx b/src/modules/file-tree/FileTreeNode.tsx
+index f48b5a7..15883b3 100644
+--- a/src/modules/file-tree/FileTreeNode.tsx
++++ b/src/modules/file-tree/FileTreeNode.tsx
+@@ -185,7 +185,7 @@ export default function FileTreeNode({
+     >
+       {viewMode === 'detailed' ? (
+         <>
+-          <div className="col-span-5 flex min-w-0 items-center gap-1.5">
++          <div className="col-span-7 flex min-w-0 sm:col-span-5 items-center gap-1.5">
+             <TreeItemIcon item={item} isOpen={isOpen} renderFileIcon={renderFileIcon} />
+             <span className={nameClassName}>{item.name}</span>
+           </div>
+@@ -193,7 +193,7 @@ export default function FileTreeNode({
+             {item.type === 'file' ? formatFileSize(item.size) : ''}
+           </div>
+           <div className="col-span-3 text-sm text-muted-foreground">{formatRelativeTime(item.modified)}</div>
+-          <div className="col-span-2 font-mono text-sm text-muted-foreground">{item.permissionsRwx || ''}</div>
++          <div className="col-span-2 hidden font-mono text-sm text-muted-foreground sm:block">{item.permissionsRwx || ''}</div>
+         </>
+       ) : viewMode === 'compact' ? (
+         <>
 diff --git a/src/modules/i18n/locales/cs/auth.json b/src/modules/i18n/locales/cs/auth.json
 index 405ab10..961bd87 100644
 --- a/src/modules/i18n/locales/cs/auth.json
@@ -1811,10 +1881,21 @@ index d0f6f7a..0000000
 -  );
 -}
 diff --git a/src/modules/project-workspace/WorkspaceTitle.tsx b/src/modules/project-workspace/WorkspaceTitle.tsx
-index f00924e..800ae63 100644
+index f00924e..d07f08f 100644
 --- a/src/modules/project-workspace/WorkspaceTitle.tsx
 +++ b/src/modules/project-workspace/WorkspaceTitle.tsx
-@@ -102,30 +102,30 @@ export default function WorkspaceTitle({
+@@ -24,6 +24,10 @@ function getTabTitle(activeTab: AppTab, shouldShowTasksTab: boolean, t: (key: st
+     return t('mainContent.projectFiles');
+   }
+ 
++  if (activeTab === 'shell') {
++    return t('tabs.shell');
++  }
++
+   if (activeTab === 'git') {
+     return t('tabs.git');
+   }
+@@ -102,30 +106,30 @@ export default function WorkspaceTitle({
                  aria-label={t('mainContent.renameSessionLabel')}
                  // Blur cancels, so a touch keyboard needs a key that commits.
                  enterKeyHint="done"
@@ -2109,7 +2190,7 @@ index 3e78576..0000000
 -  );
 -}
 diff --git a/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx b/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx
-index 7eed559..aac8aa6 100644
+index 7eed559..59e107c 100644
 --- a/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx
 +++ b/src/modules/quick-settings-panel/QuickSettingsPanelView.tsx
 @@ -1,12 +1,10 @@
@@ -2198,6 +2279,17 @@ index 7eed559..aac8aa6 100644
        {isPinned ? (
          isOpen && (
            <div className="relative h-full w-64 flex-shrink-0 border-l border-border bg-background">
+@@ -184,7 +164,9 @@ function QuickSettingsPanelView({ selectedProject, onInsertCommand }: QuickSetti
+         )
+       ) : (
+         <div
+-          className={`fixed right-0 top-0 z-[9999] h-full w-64 transform border-l border-border bg-background shadow-xl transition-transform duration-150 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'} ${isMobile ? 'h-screen' : ''}`}
++          className="ax-quick"
++          data-open={isOpen || undefined}
++          data-sheet={isMobile || undefined}
+         >
+           {panelBody}
+         </div>
 diff --git a/src/modules/quick-settings-panel/hooks/useQuickSettingsDrag.ts b/src/modules/quick-settings-panel/hooks/useQuickSettingsDrag.ts
 deleted file mode 100644
 index 1f59a13..0000000
@@ -3569,6 +3661,115 @@ index 9bbf298..0240b0d 100644
            items={[
              ...others.slice(0, MAX_OTHER_PROJECTS).map((project) => ({
                key: project.projectId,
+diff --git a/src/modules/sidebar/SidebarProjectItem.tsx b/src/modules/sidebar/SidebarProjectItem.tsx
+index 6c7775a..532ed57 100644
+--- a/src/modules/sidebar/SidebarProjectItem.tsx
++++ b/src/modules/sidebar/SidebarProjectItem.tsx
+@@ -165,23 +165,15 @@ function SidebarProjectItem({
+         <div className="bg-background">
+           <div
+             className={cn(
+-              'p-3 mx-3 my-1 rounded-lg bg-card border border-border/50 active:scale-[0.98] transition-all duration-150',
+-              isSelected && 'bg-primary/5 border-primary/20',
+-              isStarred &&
+-                !isSelected &&
+-                'bg-yellow-50/50 dark:bg-yellow-900/5 border-yellow-200/30 dark:border-yellow-800/30',
++              'ax-project',
++              isSelected && 'ax-project-open',
+             )}
+             onClick={toggleProject}
+           >
+             <div className="flex items-center justify-between">
+               <div className="flex min-w-0 flex-1 items-center gap-3">
+                 <button
+-                  className={cn(
+-                    'w-8 h-8 rounded-lg flex items-center justify-center active:scale-90 transition-all duration-150 border',
+-                    isStarred
+-                      ? 'bg-yellow-500/10 dark:bg-yellow-900/30 border-yellow-200 dark:border-yellow-800'
+-                      : 'bg-gray-500/10 dark:bg-gray-900/30 border-gray-200 dark:border-gray-800',
+-                  )}
++                  className="ax-icon-button"
+                   onClick={(event) => {
+                     event.stopPropagation();
+                     toggleStarProject();
+@@ -192,8 +184,8 @@ function SidebarProjectItem({
+                     className={cn(
+                       'w-4 h-4 transition-colors',
+                       isStarred
+-                        ? 'text-yellow-600 dark:text-yellow-400 fill-current'
+-                        : 'text-gray-600 dark:text-gray-400',
++                        ? 'text-primary fill-current'
++                        : 'text-muted-foreground',
+                     )}
+                   />
+                 </button>
+@@ -270,23 +262,25 @@ function SidebarProjectItem({
+                 ) : (
+                   <>
+                     <button
+-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-500/10 active:scale-90 dark:border-red-800 dark:bg-red-900/30"
++                      className="ax-icon-button"
++                      aria-label={t('tooltips.deleteProject')}
+                       onClick={(event) => {
+                         event.stopPropagation();
+                         onDeleteProject(project);
+                       }}
+                     >
+-                      <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
++                      <Trash2 aria-hidden />
+                     </button>
+ 
+                     <button
+-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 active:scale-90 dark:border-primary/30 dark:bg-primary/20"
++                      className="ax-icon-button"
++                      aria-label={t('tooltips.renameProject')}
+                       onClick={(event) => {
+                         event.stopPropagation();
+                         onStartEditingProject(project);
+                       }}
+                     >
+-                      <Edit3 className="h-4 w-4 text-primary" />
++                      <Edit3 aria-hidden />
+                     </button>
+ 
+                     <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted/30">
+@@ -314,9 +308,6 @@ function SidebarProjectItem({
+               : isStarred
+                 ? 'bg-background hover:bg-accent/50'
+                 : 'bg-background',
+-            isStarred &&
+-              !isSelected &&
+-              'bg-yellow-50/50 dark:bg-yellow-900/10 hover:bg-yellow-100/50 dark:hover:bg-yellow-900/20',
+           )}
+           onClick={selectAndToggleProject}
+         >
+diff --git a/src/modules/sidebar/SidebarProjectSessions.tsx b/src/modules/sidebar/SidebarProjectSessions.tsx
+index 172b155..85a22c2 100644
+--- a/src/modules/sidebar/SidebarProjectSessions.tsx
++++ b/src/modules/sidebar/SidebarProjectSessions.tsx
+@@ -198,11 +198,11 @@ export default function SidebarProjectSessions({
+       : t('sessions.selectAll');
+ 
+   return (
+-    <div className="ml-1.5 space-y-1 border-l border-border/70 pl-1.5">
++    <div className="space-y-1">
+       {isCompact ? (
+         <div className="px-3 pb-1 pt-1">
+           <button
+-            className="flex h-8 w-full items-center justify-center gap-2 rounded-md bg-primary text-xs font-medium text-primary-foreground transition-all duration-150 hover:bg-primary/90 active:scale-[0.98]"
++            className="ax-project-new"
+             onClick={() => {
+               onProjectSelect(project);
+               onNewSession(project);
+@@ -216,7 +216,7 @@ export default function SidebarProjectSessions({
+         <Button
+           variant="default"
+           size="sm"
+-          className="flex h-8 w-full justify-start gap-2 bg-primary text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
++          className="ax-project-new"
+           onClick={() => onNewSession(project)}
+         >
+           <Plus className="h-3 w-3" />
 diff --git a/src/modules/sidebar/SidebarRecentConversations.tsx b/src/modules/sidebar/SidebarRecentConversations.tsx
 index baeffad..beecbda 100644
 --- a/src/modules/sidebar/SidebarRecentConversations.tsx
@@ -3668,6 +3869,19 @@ index baeffad..beecbda 100644
                  </span>
                </a>
  
+diff --git a/src/modules/sidebar/SidebarSessionItem.tsx b/src/modules/sidebar/SidebarSessionItem.tsx
+index 1e3fd39..ddb7f45 100644
+--- a/src/modules/sidebar/SidebarSessionItem.tsx
++++ b/src/modules/sidebar/SidebarSessionItem.tsx
+@@ -188,7 +188,7 @@ function SidebarSessionItem({
+           tabIndex={isSelecting ? 0 : undefined}
+           className={cn(
+             'relative rounded-md border bg-card p-2 transition-all duration-150 active:scale-[0.98]',
+-            isSelected ? 'bg-primary/5 border-primary/20' : '',
++            isSelected ? 'ax-row-open bg-primary/5 border-primary/20' : '',
+             !isSelected && isProcessing
+               ? 'border-border/60 bg-muted/20'
+               : !isSelected && sessionView.isActive
 diff --git a/src/modules/sidebar/hooks/useGitHubStars.ts b/src/modules/sidebar/hooks/useGitHubStars.ts
 deleted file mode 100644
 index 2e73181..0000000
@@ -3782,16 +3996,71 @@ index 9f30b87..e8f22fd 100644
      onShowSettings: noop,
      projectListProps: { activeRename: null, currentTime: new Date() } as SidebarProps['projectListProps'],
      t,
+diff --git a/src/modules/sidebar/tests/recentConversationRowActions.test.tsx b/src/modules/sidebar/tests/recentConversationRowActions.test.tsx
+index a343d36..aab0c3a 100644
+--- a/src/modules/sidebar/tests/recentConversationRowActions.test.tsx
++++ b/src/modules/sidebar/tests/recentConversationRowActions.test.tsx
+@@ -121,7 +121,7 @@ test('a project rename never puts a session row into editing', () => {
+   assert.equal(recordedOptionsProps[0].isEditing, false);
+ });
+ 
+-test('a running session is marked processing and shows a spinner instead of its age', () => {
++test('a running session is marked processing and shows a moving meter instead of its age', () => {
+   const { container } = renderList(
+     [conversation('s1'), conversation('s2')],
+     makeActions({ activeSessions: new Set(['s1']) }),
+@@ -129,33 +129,33 @@ test('a running session is marked processing and shows a spinner instead of its
+ 
+   assert.equal(recordedOptionsProps[0].isProcessing, true);
+   assert.equal(recordedOptionsProps[1].isProcessing, false);
+-  assert.equal(container.querySelectorAll('.animate-spin').length, 1);
++  assert.equal(container.querySelectorAll('[role="status"].ax-meter[data-on="true"]').length, 1);
+   assert.equal(container.querySelectorAll('time').length, 1);
+ });
+ 
+-test('a session with only background work running gets the purple dot, not the spinner, and is not processing', () => {
++test('a session with only background work running gets the slow meter, not the working one, and is not processing', () => {
+   // Its turn has ended: the row's destructive actions stay available and
+-  // nothing spins, but the session still counts as running and says so.
++  // nothing claims to be responding, but the session still counts as running and says so.
+   const { container } = renderList(
+     [conversation('s1'), conversation('s2')],
+     makeActions({ activeSessions: new Set(['s1']), backgroundSessionIds: new Set(['s1']) }),
+   );
+ 
+   assert.equal(recordedOptionsProps[0].isProcessing, false);
+-  assert.equal(container.querySelectorAll('.animate-spin').length, 0);
+-  const dots = container.querySelectorAll('[role="status"].bg-purple-500');
++  assert.equal(container.querySelectorAll('[role="status"].ax-meter[data-on="true"]').length, 0);
++  const dots = container.querySelectorAll('[role="status"].ax-meter[data-on="slow"]');
+   assert.equal(dots.length, 1);
+   assert.equal(dots[0].getAttribute('aria-label'), 'tooltips.backgroundWorkIndicator');
+   assert.equal(container.querySelectorAll('time').length, 1, 'the other row shows its age');
+ });
+ 
+-test('a session needing attention gets the amber dot', () => {
++test('a session needing attention gets the lamp', () => {
+   const { container } = renderList(
+     [conversation('s1'), conversation('s2')],
+     makeActions({ attentionSessionIds: new Set(['s2']) }),
+   );
+ 
+-  const dots = container.querySelectorAll('[role="status"].bg-amber-500');
++  const dots = container.querySelectorAll('[role="status"].ax-lamp');
+   assert.equal(dots.length, 1);
+   const rows = container.querySelectorAll('[data-testid="recent-conversation-row"]');
+   assert.equal(rows.length, 2);
 diff --git a/src/modules/sidebar/tests/sessionPins.test.tsx b/src/modules/sidebar/tests/sessionPins.test.tsx
-index c4f9daa..7ce9299 100644
+index c4f9daa..53f4b9f 100644
 --- a/src/modules/sidebar/tests/sessionPins.test.tsx
 +++ b/src/modules/sidebar/tests/sessionPins.test.tsx
-@@ -67,8 +67,6 @@ const contentProps = (mode: 'projects' | 'conversations'): ComponentProps<typeof
+@@ -67,8 +67,7 @@ const contentProps = (mode: 'projects' | 'conversations'): ComponentProps<typeof
    onRestoreArchivedProject: noop, onLoadMoreRecentConversations: noop, onRetryRecentConversations: noop,
    onArchivedSessionClick: noop, onRestoreArchivedSession: noop, onDeleteArchivedSession: noop,
    onConversationResultClick: noop, onRefresh: noop, isRefreshing: false, onCreateProject: noop,
 -  onCollapseSidebar: noop, updateAvailable: false, restartRequired: false, releaseInfo: null,
 -  latestVersion: null, currentVersion: '1.37.4', onShowVersionModal: noop, onShowSettings: noop,
++  restartRequired: false, currentVersion: '1.37.4', onShowSettings: noop,
    projectListProps: listProps, t,
  });
  const response = (sessions: RecentConversationListItem[]) => ({ ok: true, json: async () => ({ data: { sessions } }) });
