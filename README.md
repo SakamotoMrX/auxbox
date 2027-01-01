@@ -8,7 +8,7 @@ It installs [CloudCLI UI](https://github.com/siteboon/claudecodeui) 1.37.15 and 
 - systemd services that start at boot
 - a private file for API keys
 - a `/` menu that lists exactly the commands your own Claude Code has
-- a theme for phone and desktop: the blue "no signal" screen of a TV box, with yellow, red and white RCA plugs as the logo
+- a theme for phone and desktop: the front panel of an audio amplifier, with tabs as push keys, a level meter while an agent works, its own icon set, and a letter A cut like an aux plug as the logo
 
 Built on a TV box with an Amlogic S905X, 1.75 GB RAM and Debian 13. This is an unofficial project, not made by CloudCLI or any AI company.
 
@@ -49,7 +49,7 @@ Node does not need to be installed. The installer downloads its own copy into th
 ## Install
 
 ```bash
-git clone git@github.com:SakamotoMrX/auxbox.git
+git clone https://github.com/SakamotoMrX/auxbox.git
 cd auxbox
 WORK=~/projects ./install.sh
 ~/.local/bin/auxbox
@@ -121,7 +121,7 @@ python3 theme/apply.py          # apply
 python3 theme/apply.py --restore  # back to the original look
 ```
 
-Refresh the page afterwards. A restart is not needed. The PNG icons in `theme/icons/` were rendered from `theme/logo/`, so they need a new render when the logo changes.
+Refresh the page afterwards. A restart is not needed. The PNG icons in `theme/icons/` were rendered from `theme/logo/`, so they need a new render when the logo changes. `theme/glyphs.json` holds the solid icons by [lucide](https://lucide.dev) name: add an entry there to replace another icon.
 
 ## Problems
 
