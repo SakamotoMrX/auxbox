@@ -349,23 +349,23 @@ index 4fba0af..2df443a 100644
      allMessagesLoaded: true,
      isLoadingAllMessages: false,
 diff --git a/src/modules/chat/tests/useChatMessages.test.ts b/src/modules/chat/tests/useChatMessages.test.ts
-index af78769..fd9193f 100644
+index af78769..1ff9230 100644
 --- a/src/modules/chat/tests/useChatMessages.test.ts
 +++ b/src/modules/chat/tests/useChatMessages.test.ts
-@@ -244,6 +244,11 @@ test('folds the live task events of a background launch onto the tool row that l
-   assert.equal(afterFinish[0]?.taskStatus?.status, 'completed');
-   assert.equal(afterFinish[0]?.taskStatus?.summary, 'Dynamic workflow "audit" completed');
+@@ -246,6 +246,11 @@ test('folds the live task events of a background launch onto the tool row that l
  
+   // Unchanged events leave the row's identity alone, like any other source.
+   assert.strictEqual(normalizedToChatMessages([workflowCall, started, progress, finished])[0], afterFinish[0]);
++
 +  const replayed = normalizedToChatMessages([
 +    workflowCall, started, progress, finished, { ...started, id: 'started-replayed' }, { ...progress, id: 'progress-replayed' },
 +  ]);
 +  assert.equal(replayed[0]?.taskStatus?.status, 'completed', 'a replayed start does not reopen a finished task');
-+
-   // Unchanged events leave the row's identity alone, like any other source.
-   assert.strictEqual(normalizedToChatMessages([workflowCall, started, progress, finished])[0], afterFinish[0]);
  });
+ 
+ test('keeps the last agent list a workflow\'s progress named through events that name none', () => {
 diff --git a/src/modules/chat/transcript/BackgroundTasksStrip.tsx b/src/modules/chat/transcript/BackgroundTasksStrip.tsx
-index 2bc2500..7b90ed8 100644
+index 2bc2500..e464c7e 100644
 --- a/src/modules/chat/transcript/BackgroundTasksStrip.tsx
 +++ b/src/modules/chat/transcript/BackgroundTasksStrip.tsx
 @@ -1,7 +1,7 @@
@@ -439,7 +439,7 @@ index 2bc2500..7b90ed8 100644
          const title = [kind, name, progress].filter(Boolean).join(' · ');
          return (
 -          <span key={message.toolId} className="flex min-w-0 max-w-full items-center">
-+          <span key={message.toolId} className="ax-task">
++          <span key={message.toolId} className="ax-task max-w-full">
              <button
                type="button"
 -              onClick={() => onReveal(message)}
@@ -477,7 +477,7 @@ index 2bc2500..7b90ed8 100644
          );
          return (
 -          <span key={task.taskId} className="flex min-w-0 max-w-full items-center">
-+          <span key={task.taskId} className="ax-task">
++          <span key={task.taskId} className="ax-task max-w-full">
              {task.nested ? (
                // Launched by one of the session's agents: its row is in that
                // agent's transcript, so no page of this one will ever hold it.
