@@ -27,6 +27,13 @@ echo "2/5 Web interface (about 10 minutes on a TV box)"
 # Optional packages hold a second copy of Claude and desktop tools. Only ripgrep is needed from them.
 (cd ui && npm ci --omit=optional --no-audit --no-fund && npm install --no-save --omit=optional --no-audit --no-fund "@vscode/ripgrep-linux-$A@1.18.0")
 
+# The Auxbox screens are built on GitHub (see .github/workflows/ui.yml), because that build needs more memory than a TV box has.
+ui=ui-$(sha256sum ui/auxbox.patch | cut -c1-12)
+for f in dist.tar.gz dist.tar.gz.sha256; do curl -fsSL --retry 3 -o "tmp/$f" "https://github.com/SakamotoMrX/auxbox/releases/download/$ui/$f" || die "the build $ui cannot be downloaded. After a fresh change on GitHub it takes a few minutes to appear"; done
+(cd tmp && sha256sum -c dist.tar.gz.sha256)
+app=ui/node_modules/@cloudcli-ai/cloudcli
+rm -rf "$DIR/$app/dist"; tar -xzf tmp/dist.tar.gz -C "$app"; rm tmp/dist.tar.gz tmp/dist.tar.gz.sha256
+
 echo "3/5 Theme and / menu"
 rm -rf "$DIR/theme/original"  # fresh files were just installed, save those as the originals
 python3 theme/apply.py

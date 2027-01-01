@@ -251,6 +251,9 @@ a[href^="/session/"].bg-card:not(.bg-primary\/5, .bg-primary\/10, :hover) { back
 /* Settings: the account card had one colour per agent. */
 .settings-content-enter :is(.bg-blue-50, .bg-orange-50, .bg-purple-50, .bg-gray-50, .bg-zinc-50).border { background: hsl(var(--card)); border-color: hsl(var(--border)); }
 
+.dark .settings-content-enter :is(p, div, span):is([class*="dark:text-blue-"]) { color: hsl(var(--muted-foreground)); }
+.dark .settings-content-enter .dark\:text-blue-100 { color: hsl(var(--foreground)) !important; }
+
 /* Tool rows do not need a coloured stripe. Red stays, it means an error. */
 .border-l-2:is(div, button):not([class*="red"]) { border-left-color: transparent; }
 

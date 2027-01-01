@@ -2,13 +2,13 @@
 
 Plug an AI coding agent into a small Linux box and use it from a phone or PC browser on your own network. The name comes from the AUX input: one socket, any source.
 
-It installs [CloudCLI UI](https://github.com/siteboon/claudecodeui) 1.37.15 and adds:
+The server is [CloudCLI UI](https://github.com/siteboon/claudecodeui) 1.37.15. The screens are redesigned. Auxbox adds:
 
 - HTTPS on port 8443, so the password is not readable on shared WiFi
 - systemd services that start at boot
 - a private file for API keys
 - a `/` menu that lists exactly the commands your own Claude Code has
-- a theme for phone and desktop: the front panel of an audio amplifier, with tabs as push keys, a level meter while an agent works, its own icon set, and a letter A cut like an aux plug as the logo
+- its own layout, modelled on the input panel of an amplifier: a tray of push keys at the left edge on a PC and under your thumb on a phone, a black display that shows the open session and a level meter while an agent works, and agents that you plug into a socket when you start a session
 
 Built on a TV box with an Amlogic S905X, 1.75 GB RAM and Debian 13. This is an unofficial project, not made by CloudCLI or any AI company.
 
@@ -110,18 +110,30 @@ auxbox
 
 Use the same `WORK` as before. The login, the keys and the certificate are kept.
 
-Do not use the update button inside the web interface. It removes the theme and the menu patch.
+Do not use the update button inside the web interface. It removes the Auxbox screens and the menu patch.
 
-## Theme
+## Change the look
 
-Edit `theme/theme.css`, then run:
+Colours, sizes and spacing are in `theme/theme.css`. After an edit, run:
 
 ```bash
 python3 theme/apply.py          # apply
-python3 theme/apply.py --restore  # back to the original look
+python3 theme/apply.py --restore  # without the theme
 ```
 
 Refresh the page afterwards. A restart is not needed. The PNG icons in `theme/icons/` were rendered from `theme/logo/`, so they need a new render when the logo changes. `theme/glyphs.json` holds the solid icons by [lucide](https://lucide.dev) name: add an entry there to replace another icon.
+
+The layout itself is in `ui/auxbox.patch`, a patch on the CloudCLI source. To change it:
+
+```bash
+git clone --depth 1 --branch v1.37.15 https://github.com/siteboon/claudecodeui.git src
+git -C src apply --index ../ui/auxbox.patch
+# edit src/src, then:
+git -C src add -A src
+git -C src diff --cached --binary HEAD -- src > ui/auxbox.patch
+```
+
+Push the new patch. The `ui` workflow checks the types, runs the tests, builds the screens and, on `main`, publishes them as a release. `install.sh` downloads the release that matches your patch and checks its checksum. In a fork, change the repository address in `install.sh` to yours.
 
 ## Problems
 
@@ -151,7 +163,7 @@ This removes the services. Delete the folder to remove the rest, including the l
 | `patch-skills.py`, `refresh-commands.mjs` | Make the `/` menu match Claude Code |
 | `systemd/` | Service templates |
 | `theme/` | Theme, logo and icons |
-| `ui/` | Exact package versions |
+| `ui/` | Exact package versions, and the patch with the Auxbox screens |
 
 `data/` (login, keys) and `tls/` (private key) are created on your box and ignored by git. Never commit them.
 
